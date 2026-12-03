@@ -328,13 +328,23 @@ bool avafliV2IsCashPrize(String description) =>
 
 /// Leading-character article rule (mirrors iOS): keyed off the LEADING token —
 /// "$500 Amazon..." reads "a five-hundred...", so any non-letter start takes
-/// "a"; only a leading vowel takes "an".
+/// "a"; only a leading vowel takes "an". No article ('') when the description
+/// is a COUNT ("5,000 Gems" → "Win 5,000 Gems") or already carries one.
 String avafliV2Article(String description) {
   final trimmed = description.trim();
   if (trimmed.isEmpty) return 'a';
+  final firstWord = trimmed.split(RegExp(r'\s+')).first;
+  if (const {'a', 'an', 'the'}.contains(firstWord.toLowerCase())) return '';
+  if (RegExp(r'^[0-9][0-9,.]*\+?$').hasMatch(firstWord)) return '';
   final first = trimmed[0];
   if (!RegExp(r'[a-zA-Z]').hasMatch(first)) return 'a';
   return 'AEIOU'.contains(first.toUpperCase()) ? 'an' : 'a';
+}
+
+/// "Win a PlayStation 5" / "Win an iPhone" / "Win 5,000 Gems".
+String avafliV2WinText(String description) {
+  final a = avafliV2Article(description);
+  return a.isEmpty ? 'Win $description' : 'Win $a $description';
 }
 
 /// The value subtitle is redundant when the prize name already states the
@@ -350,7 +360,7 @@ bool avafliV2ShowsValueLine(String description, int value) =>
 String avafliV2StripHeadline(String description, int value) =>
     avafliV2IsCashPrize(description)
         ? '\$${avafliV2FormatInt(value)}.00 CASH PRIZE'
-        : 'Win ${avafliV2Article(description)} $description';
+        : avafliV2WinText(description);
 
 /// Sponsor-of-record line for a NETWORK giveaway ("Sponsored by Avafli LLC"),
 /// rendered as one small muted line directly beneath the prize wherever the
@@ -651,7 +661,7 @@ class AvafliV2PrizeCard extends StatelessWidget {
         // iOS parity (.minimumScaleFactor(0.55)): a long physical-prize name
         // SHRINKS to fit two lines instead of being cut off with an ellipsis.
         AvafliV2ShrinkToFitText(
-          'Win ${avafliV2Article(prizeDescription)} $prizeDescription',
+          avafliV2WinText(prizeDescription),
           maxLines: 2,
           minScale: 0.55,
           textAlign: TextAlign.center,

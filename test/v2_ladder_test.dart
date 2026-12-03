@@ -84,6 +84,11 @@ void main() {
       expect(avafliV2Article('PlayStation 5'), 'a');
       expect(avafliV2Article('\$500 Amazon Gift Card'), 'a');
       expect(avafliV2Article(''), 'a');
+      expect(avafliV2WinText('5,000 GEMS'), 'Win 5,000 GEMS');
+      expect(avafliV2WinText('100+ Spins'), 'Win 100+ Spins');
+      expect(avafliV2WinText('A Trip to Italy'), 'Win A Trip to Italy');
+      expect(avafliV2WinText('4K TV'), 'Win a 4K TV');
+      expect(avafliV2WinText('2-Night Stay'), 'Win a 2-Night Stay');
     });
 
     test('value line only when the description lacks the amount', () {

@@ -706,7 +706,6 @@ class _AvafliV2CaptureViewState extends State<AvafliV2CaptureView> {
     final description = widget.giveaway?.prizeDescription ?? '';
     final value = (widget.giveaway?.prizeValue ?? 0).toInt();
     final isCash = avafliV2IsCashPrize(description);
-    final article = avafliV2Article(description);
 
     return Container(
       width: double.infinity,
@@ -736,7 +735,7 @@ class _AvafliV2CaptureViewState extends State<AvafliV2CaptureView> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  'Win $article $description',
+                  avafliV2WinText(description),
                   maxLines: 1,
                   style: AvafliV2Font.inter(
                     23,
