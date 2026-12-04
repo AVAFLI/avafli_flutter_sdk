@@ -1046,13 +1046,18 @@ class AvafliV2DashboardView extends StatelessWidget {
     return ColoredBox(
       color: AvafliV2Colors.gunmetal,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 15),
           const AvafliV2TabGrabber(),
           const SizedBox(height: 15),
           AvafliV2Header(logoUrl: logoUrl, onInfo: onInfo, onClose: onClose),
           const SizedBox(height: 15),
-          Expanded(
+          // 3.3.5: Flexible (not Expanded) + mainAxisSize.min on the column:
+          // the scroll region takes only what its content needs, so the
+          // drawer is content-sized, and shrinks (scrolls) when the screen is
+          // too short. The GOT IT footer below it is pinned, never scrolled.
+          Flexible(
             child: SingleChildScrollView(
               child: Column(
                 children: [
@@ -1127,24 +1132,25 @@ class AvafliV2DashboardView extends StatelessWidget {
                     firstDay: streakDay <= 1,
                     claimedEntries: pendingClaimEntries ?? entriesToday,
                   ),
-                  const SizedBox(height: 15),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    // Always GOT IT (Slice prototype) — the celebration
-                    // plays on its own; the pill only ever closes.
-                    child: AvafliV2PillButton(
-                      accent: accent,
-                      title: 'GOT IT',
-                      onTap: onClose,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  AvafliV2LegalLinks(rulesUrl: rulesUrl),
-                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
+          // Pinned footer (3.3.5): outside the scroll region.
+          const SizedBox(height: 15),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            // Always GOT IT (Slice prototype) — the celebration plays on its
+            // own; the pill only ever closes.
+            child: AvafliV2PillButton(
+              accent: accent,
+              title: 'GOT IT',
+              onTap: onClose,
+            ),
+          ),
+          const SizedBox(height: 6),
+          AvafliV2LegalLinks(rulesUrl: rulesUrl),
+          const SizedBox(height: 24),
         ],
       ),
     );

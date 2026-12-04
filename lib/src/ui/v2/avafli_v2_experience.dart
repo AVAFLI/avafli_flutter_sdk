@@ -1063,8 +1063,8 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
       // forever (every open: auto-claim → refused → Day 1). Drop the flag and
       // go to email capture; its Day-1 path claims right after the submit.
       if (e is AvafliException && e.error == AvafliError.emailRequired) {
-        Logger.instance.info(
-            'Claim refused: no email on file — routing to email capture');
+        Logger.instance
+            .info('Claim refused: no email on file — routing to email capture');
         await Avafli.markEmailConsentRevoked(widget.preferencesStorage);
         if (!mounted) return;
         setState(() {
@@ -1739,15 +1739,29 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
                     // .animation(_, value:) is symmetric).
                     duration: avafliV2DrawerSpring.duration,
                     curve: avafliV2DrawerSpring,
-                    child: SizedBox(
-                      height: constraints.maxHeight * 0.90,
-                      width: double.infinity,
-                      child: ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(30)),
-                        child: ColoredBox(
-                          color: AvafliV2Colors.gunmetal,
-                          child: _drawerContent(),
+                    // 3.3.5: the DASHBOARD drawer is content-sized — exactly
+                    // header + prize card + rail + come-back strip + pinned
+                    // footer — capped at 90% of the screen. A tall phone gets
+                    // a shorter drawer with no void above GOT IT; a short one
+                    // gets the cap, the body scrolls and GOT IT stays pinned.
+                    // Every other screen keeps the fixed 90% it is designed
+                    // around (bottom-anchored legal text, sliding claim pages).
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: _phase == _V2Phase.streak
+                            ? 0
+                            : constraints.maxHeight * 0.90,
+                        maxHeight: constraints.maxHeight * 0.90,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(30)),
+                          child: ColoredBox(
+                            color: AvafliV2Colors.gunmetal,
+                            child: _drawerContent(),
+                          ),
                         ),
                       ),
                     ),

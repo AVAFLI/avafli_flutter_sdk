@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.5
+
+- Fixed: the dashboard drawer is content-sized. It was a fixed 90% of the screen, which left a void under the legal links on tall phones and scrolled GOT IT below the fold on short ones. The dashboard drawer is now exactly header + prize card + rail + come-back bar + footer, capped at 90% of the screen; when the screen is shorter the body scrolls and GOT IT stays pinned. The capture and claim screens keep the fixed drawer they are designed around.
+
 ## 3.3.4
 
 - Fixed: a publisher's prize image is shown whole. The prize card drew the stats strip over the top of the art and the prize headline over its bottom, so a banner with its own title lost most of it. With a `prizeImageUrl` the card now stacks the stats strip, the image at 3:1 with nothing over it (a 3:1 banner fits exactly; other shapes are cropped to the centre), then the headline and value line in a black band below. The bundled default art keeps the full-bleed overlay design. Mirrors web SDK 3.3.3.
