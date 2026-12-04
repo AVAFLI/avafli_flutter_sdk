@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.4
+
+- Fixed: a publisher's prize image is shown whole. The prize card drew the stats strip over the top of the art and the prize headline over its bottom, so a banner with its own title lost most of it. With a `prizeImageUrl` the card now stacks the stats strip, the image at 3:1 with nothing over it (a 3:1 banner fits exactly; other shapes are cropped to the centre), then the headline and value line in a black band below. The bundled default art keeps the full-bleed overlay design. Mirrors web SDK 3.3.3.
+- Fixed: no "a" before a count in the prize headline — "5,000 Gems" reads "Win 5,000 Gems", not "Win a 5,000 Gems"; a description that already starts with an article gets no second one.
+
 ## 3.3.3
 
 - Removed (**breaking** for any app that called it): `Avafli.optOut()`. A host app can no longer erase a person's Avafli data on their behalf. The only deletion path is the person's own "Delete my data and stop participating" action on the Privacy Policy screen inside the experience, which still performs the same identity-wide erasure, silences the drawer on that device, and allows a rejoin as a brand-new participant after 24 hours (`optedOutUntil` handling unchanged). If your app called `optOut()` from its own delete-account flow, remove the call; there is nothing to replace it with and nothing else for the host app to do.
