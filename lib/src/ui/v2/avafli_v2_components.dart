@@ -445,8 +445,31 @@ class AvafliV2PrizeCard extends StatelessWidget {
   /// other prizes render "Win a {Prize}" + "$X.00 VALUE!".
   bool get _isCashPrize => avafliV2IsCashPrize(prizeDescription);
 
+  /// Publisher art is shown WHOLE: stats strip above it, headline in a solid
+  /// band below it, nothing drawn over it (a 3:1 banner fits exactly; other
+  /// shapes are cropped to the centre). The bundled default art keeps the
+  /// full-bleed overlay design. (Mirrors web SDK 3.3.3.)
+  bool get _hasPublisherArt => (prizeImageUrl ?? '').isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
+    if (_hasPublisherArt) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: ColoredBox(
+          color: Colors.black,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _statsStrip(),
+              AspectRatio(aspectRatio: 3, child: _hero()),
+              _headline(),
+            ],
+          ),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
@@ -576,6 +599,15 @@ class AvafliV2PrizeCard extends StatelessWidget {
 
   /// Prize headline over the bottom scrim.
   Widget _headline() {
+    if (_hasPublisherArt) {
+      // Solid band under the art instead of a scrim over it.
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.only(left: 14, right: 14, top: 8, bottom: 10),
+        color: Colors.black,
+        child: _isCashPrize ? _cashLockup() : _prizeLockup(),
+      );
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.only(left: 14, right: 14, top: 34, bottom: 10),
