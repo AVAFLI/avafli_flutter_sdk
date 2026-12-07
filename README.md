@@ -37,7 +37,7 @@ The SDK ships its own fonts, icons and images; nothing else to add to `pubspec.y
 
 ```yaml
 dependencies:
-  avafli_sdk: ^3.3.5
+  avafli_sdk: ^3.3.6
 ```
 
 ```bash
@@ -110,6 +110,15 @@ From here the SDK registers the device (every launch, every mode — this is the
 ### Pass the identity you have
 
 Only `id` is required. The SDK captures the email on its own screen and the name at prize-claim time.
+
+Pass the same stable id you use in your own system — not an email, not a
+session id. Since 3.3.6 it is sent as `publisherUserId` with device
+registration (it already rode on the email and profile submissions), so a
+player your app already knows who shows up on a new phone or after a
+reinstall resolves to their existing Avafli account — streak, entries and
+email — instead of starting over on Day 1. `AvafliUser.guest` sends no
+`publisherUserId` on registration; the SDK's per-install guest id rides only
+on the email and profile submissions and is never used to link accounts.
 
 ```dart
 // Signed-in user, no email on file (the common case — the SDK captures one):
@@ -303,7 +312,7 @@ Everything below is exported by `package:avafli_sdk/avafli_sdk.dart`. Members do
 | `Avafli.isAvailable` | `bool` | `false` before `configure()` or while the publisher is suspended / key revoked. |
 | `Avafli.registerPushToken(token)` | `Future<void>` | Forward an FCM token. No-op before `configure()` or for an empty token; failures are logged. |
 | `Avafli.registerForPushNotifications()` | `Future<void>` | Source-compatibility shim: logs at debug level, nothing else. Throws `AvafliError.notConfigured` before `configure()`. |
-| `Avafli.sdkVersion` | `String` | `'3.3.5'` — sent to the backend and in the User-Agent. |
+| `Avafli.sdkVersion` | `String` | `'3.3.6'` — sent to the backend and in the User-Agent. |
 | `Avafli.platformOS` | `String` | `'iOS'`, `'Android'` or `'Web'` at runtime. |
 
 ### `AvafliConfiguration`
@@ -321,7 +330,7 @@ Everything below is exported by `package:avafli_sdk/avafli_sdk.dart`. Members do
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `id` | `String` | Required. Your stable user id. `AvafliUser.guest` when nobody is signed in. |
+| `id` | `String` | Required. Your stable user id. `AvafliUser.guest` when nobody is signed in. Sent as `publisherUserId` on registration (3.3.6), so a known player on a new device continues their existing account; a guest sends none. |
 | `firstName`, `lastName` | `String` | Optional (`''`). Letters, spaces, apostrophes, hyphens, max 50; otherwise dropped. Collected at prize-claim if missing. |
 | `phone` | `String?` | Optional. Must normalise to 10 US digits; otherwise dropped. |
 | `email` | `String?` | Optional. Pre-fills and locks the capture field; consent is still ticked in the flow. A malformed value is ignored. |
@@ -363,7 +372,7 @@ class MyAnalyticsAdapter implements AnalyticsAdapter {
 }
 ```
 
-Events the SDK emits in 3.3.1:
+Events the SDK emits as of 3.3.6:
 
 | Event | When | Parameters |
 | --- | --- | --- |
@@ -375,7 +384,7 @@ Events the SDK emits in 3.3.1:
 | `avafli_winner_claim_shown` | the winner splash opened | `giveaway_id` |
 | `avafli_prize_claim_submitted` | the claim form was submitted | `giveaway_id`, `claim_number` |
 
-`identify(userId)` is called on `configure()` for a non-guest user. Events emitted while offline are buffered (last 100, persisted) and flushed on resume / next launch with `original_timestamp` and `original_timestamp_ms` added. The `AvafliAnalyticsEvents` constants that have no row above are reserved names that 3.3.1 does not emit.
+`identify(userId)` is called on `configure()` for a non-guest user. Events emitted while offline are buffered (last 100, persisted) and flushed on resume / next launch with `original_timestamp` and `original_timestamp_ms` added. The `AvafliAnalyticsEvents` constants that have no row above are reserved names that 3.3.6 does not emit.
 
 ### Push
 

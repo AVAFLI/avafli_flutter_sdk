@@ -1,43 +1,49 @@
 # Changelog
 
-## 3.3.5
+## 3.3.6 — 2026-12-07
+
+- Added: `publisherUserId` on device registration. `AvafliUser.id` is now sent to the backend as `publisherUserId` with `registerDevice` (it already rode on the email and profile submissions). The backend stamps it as `pub_user_id` and uses it as the fallback lookup when the device fingerprint misses, so a player your app already knows who shows up on a new device resolves to their existing Avafli account — streak, entries and email — instead of starting over as a Day-1 stranger. New `AvafliUser.publisherUserId` says exactly what is sent: the trimmed id, or null for `AvafliUser.guest`, a blank id and the SDK's own minted guest ids (`avafli_guest_…` / `winr_guest_…`). When it is null the field is omitted and the request is byte-for-byte what 3.3.5 sent. Brings Flutter level with iOS 3.3.5, Android 3.3.5 and web 3.3.6.
+- Fixed: `AvafliRequestDefaults.sdkVersion` defaulted to 3.3.0 until `configure()` overwrote it; it now matches the package version.
+- Docs: README and dartdoc explain what `AvafliUser.id` buys (cross-device recognition); stale "in 3.3.1" qualifiers updated; CHANGELOG entries dated.
+
+## 3.3.5 — 2026-12-04
 
 - Fixed: the dashboard drawer is content-sized. It was a fixed 90% of the screen, which left a void under the legal links on tall phones and scrolled GOT IT below the fold on short ones. The dashboard drawer is now exactly header + prize card + rail + come-back bar + footer, capped at 90% of the screen; when the screen is shorter the body scrolls and GOT IT stays pinned. The capture and claim screens keep the fixed drawer they are designed around.
 
-## 3.3.4
+## 3.3.4 — 2026-12-04
 
 - Fixed: a publisher's prize image is shown whole. The prize card drew the stats strip over the top of the art and the prize headline over its bottom, so a banner with its own title lost most of it. With a `prizeImageUrl` the card now stacks the stats strip, the image at 3:1 with nothing over it (a 3:1 banner fits exactly; other shapes are cropped to the centre), then the headline and value line in a black band below. The bundled default art keeps the full-bleed overlay design. Mirrors web SDK 3.3.3.
 - Fixed: no "a" before a count in the prize headline — "5,000 Gems" reads "Win 5,000 Gems", not "Win a 5,000 Gems"; a description that already starts with an article gets no second one.
 
-## 3.3.3
+## 3.3.3 — 2026-11-13
 
 - Removed (**breaking** for any app that called it): `Avafli.optOut()`. A host app can no longer erase a person's Avafli data on their behalf. The only deletion path is the person's own "Delete my data and stop participating" action on the Privacy Policy screen inside the experience, which still performs the same identity-wide erasure, silences the drawer on that device, and allows a rejoin as a brand-new participant after 24 hours (`optedOutUntil` handling unchanged). If your app called `optOut()` from its own delete-account flow, remove the call; there is nothing to replace it with and nothing else for the host app to do.
 
-## 3.3.2
+## 3.3.2 — 2026-11-13
 
 - Docs only: README rewritten against the current API — complete runnable configure example with `MaterialApp(navigatorKey: Avafli.navigatorKey)`, the existing-navigator-key / GetX / GoRouter / auto_route variants, hold/release, requirements, push, analytics events as emitted, claim window, error reference. The package no longer ships the stray `ios/` Runner project. No code changes.
 
-## 3.3.1
+## 3.3.1 — 2026-11-13
 
 - Changed: `registerDevice` now sends `sdkPlatform: "flutter"` alongside `platformOS`, so Avafli's admin counts Flutter installs as "Flutter (iOS)" / "Flutter (Android)" and compares them with the pub.dev release instead of the native SDK tags. No behaviour change in the app; nothing for the host app to do.
 
-## 3.3.0
+## 3.3.0 — 2026-11-13
 
 - Added: shared giveaway sponsor disclosure. The giveaway payload (`registerDevice` → `giveaway`, `getActiveGiveaway`) may now carry `scope: "network"` and `sponsorDisclosure` (e.g. "Sponsored by Avafli LLC") when the publisher has opted into the shared giveaway — one shared prize pool across many apps with Avafli LLC as Sponsor of Record. The SDK shows the sponsor line as a small muted line directly under the prize wherever the prize is presented: the Day-1 email-capture prize strip, the dashboard prize card (auto-open and `Avafli.present()`), and the winner splash. Both fields are exposed on `Giveaway` (`scope`, `sponsorDisclosure`, `isNetworkGiveaway`). No change for exclusive giveaways — with the field absent nothing renders and the layout is identical to 3.2.2. Nothing for the host app to do.
 - Winner splash and claim screens show the sponsor line from the claim block. The `prizeClaim` block may carry `scope` and `sponsorDisclosure` for a shared giveaway (exposed on `PrizeClaimBlock`, with `isNetworkGiveaway`); the winner splash reads it from there, since the draw clears the network pointer and a winner usually opens the app with no served giveaway. The served giveaway's line remains a fallback only when the block has none.
 
-## 3.2.2
+## 3.2.2 — 2026-09-29
 
 - Fixed: a device whose account was deleted or reset on the server (data erasure, a database reset, a record that went away) is no longer stuck on a Day-1 dashboard that never advances. The SDK cached the "email submitted" flag, the streak snapshot and the claimed-today stamp and never re-checked them, so after the server minted a fresh user for the device it skipped email capture and auto-claimed; the backend refused every claim with "email required" and nothing was ever recorded (Skape, Oct 2026). Now the server's answer wins: a `registerDevice` that reports `isNewUser: true` drops those cached flags and any queued claim retry (a genuine first install has nothing to drop), a `registerDevice` or status call that reports `emailConsentStatus: false` with no parked adoption drops the email flag, and a claim refused with `AvafliError.emailRequired` drops the flag and takes the drawer to email capture at once, whose Day-1 path claims right after the submit. Older backends that omit these fields leave local state alone. Mirrors web 3.1.10 / 3.1.11. Nothing for the host app to do.
 - Added: `RegisterDeviceResponse.emailConsentStatus` (the backend has always sent it).
 
-## 3.2.1
+## 3.2.1 — 2026-09-29
 
 - Fixed: a request the platform refuses because no server instance is free (HTTP 429 or 5xx with a plain-text, HTML or empty body — Cloud Run's "no available instance" while instances warm up, typically 10–30 s) is retried automatically before anything is surfaced: four retries on a full-jitter backoff (1 s, 2 s, 4 s, 8 s base, 250 ms floor, ≈15 s worst case), a `Retry-After` header honoured up to 10 s, each retry logged at debug level with status, attempt and delay. Only an exhausted run reaches the host app, as the same `AvafliError.serverError` a 5xx has always been. The offline queue still does not replay it (the server answered; it was just busy).
 - Changed: a 429 that IS a backend answer (a callable `RESOURCE_EXHAUSTED` from one of our own rate limiters) is no longer mapped to `networkError` and put through the backoff — it surfaces at once with the backend's message. Resend cooldowns and every other structured rejection are unchanged.
 - Added: `AvafliException.retryable` (default false; true only for the infrastructure refusal above), plus `statusCode` and `retryAfter` on that error.
 
-## 3.2.0
+## 3.2.0 — 2026-09-29
 
 - Added: prize claims now start with an email-ownership step. When the backend's `prizeClaim.verification.required` is true, the winner splash's CONTINUE opens a code screen — "Enter the 6-digit code we sent to {masked email}" — before the claim form; people whose inbox is already proven go straight to the form. The screen paints at once and then calls the idempotent `sendClaimVerificationCode`; "Send a new code" is locked behind a live countdown; a wrong code shows the tries left and clears the field; an expired or used-up code is replaced by the backend and the screen says so; every failure is inline with a next action (retry, new code, or info@avafli.com). All state lives on the server — nothing about the step is stored on the device, so closing the drawer, killing the app or switching device resumes where the person was. `submitPrizeClaim` now sends `supportsClaimVerification: true`; if it is answered with `claim_verification_required`, the person is taken through the code and returned to the review screen with everything they typed (photo included). With no `verification` block (older backend, or the platform flag off) the flow is exactly as before. Nothing for the host app to do.
 - Added: `AvafliException.details` / `.reason` — the backend's structured error payload (`error.details` of the callable envelope). Errors that carry a machine-readable `reason` are surfaced as-is and are never put through the token-refresh or backoff retries. Errors without one behave as before.
@@ -47,31 +53,31 @@
 - Changed: the delete confirmation now reads "This permanently erases your information and ends your participation. Entries and streaks are forfeited and cannot be restored. You can join again as a new participant after 24 hours."
 - Changed: the 6-digit code field (all three code screens) accepts digits only, so a pasted "123 456" lands as the full code.
 
-## 3.1.7
+## 3.1.7 — 2026-09-24
 
 - Added: publisher presentation control. `AvafliConfiguration.autoOpen` (`AvafliAutoOpen.always` — the default, unchanged — / `returningUsersOnly` / `never`) decides when the drawer opens on its own; `Avafli.present()` opens it on demand (after onboarding, from a button). The server can set `sdkConfig.experience.autoOpenMode` too; the more restrictive of the two applies, and the existing `autoOpenEnabled` kill switch still wins. Device registration (the DAU/MAU heartbeat) runs on `configure()` in every mode; only presentation changes. `holdAutoOpen()` / `releaseAutoOpen()` are unchanged.
 - Fixed: cold open after days away no longer loses the day's drawer to a dead session token. The network client now refreshes a token whose JWT `exp` is past (or within 60 s) before sending, shares ONE in-flight refresh across concurrent callers instead of racing `refreshToken` with the same refresh token, and a launch whose registration / giveaway refresh died on the network is re-run on the next app-foreground (nothing is burned on the failed boot: no once-a-day mark, no impression).
 - Fixed: `Avafli.sdkVersion` (sent to the backend and in the User-Agent) reported 3.1.5 since the 3.1.6 release.
 
-## 3.1.6
+## 3.1.6 — 2026-09-06
 
 - Fixed: a device with an unfinished cross-device link (typed an email that already belongs to another device, never entered the 6-digit code) now opens straight onto the code screen, before the network round-trips and regardless of the local consent flag. Previously a cached dashboard could paint first — and once the backend had echoed the shell user's consent, later opens skipped the code screen entirely and claimed on the wrong record.
 - Fixed: that code is re-sent at most once every 10 minutes across opens; "Send a new code" still always sends.
 
-## 3.1.5
+## 3.1.5 — 2026-09-04
 
 - Fixed: a long physical-prize name on the Day 2+ prize card now shrinks to fit two lines (iOS `minimumScaleFactor` parity) instead of being cut off with an ellipsis.
 
-## 3.1.4
+## 3.1.4 — 2026-09-04
 
 - Fixed: the email-capture screen's age-gate and marketing-consent checkboxes are full-width, start-aligned rows (iOS/Android/web parity) — the short age-gate line no longer floats to the centre while the wrapping marketing line hugs the left edge.
 
-## 3.1.3
+## 3.1.3 — 2026-09-04
 
 - Fixed: the bottom banner's "You're on a roll" → "Come back tomorrow" handoff no longer paints both messages on top of each other. The outgoing slide now runs the spring in forward time (iOS parity); a widget test guards the transition frame by frame.
 - Fixed: the come-back copy wraps inside the bar at large accessibility text sizes instead of overflowing.
 
-## 3.1.2
+## 3.1.2 — 2026-09-03
 
 - Fixed: terminal backend rejections (giveaway ended mid-session, upgrade required, opt-out) no longer show "Check your connection" with a dead-end TRY AGAIN — the drawer settles to the truthful state. Transport and 5xx failures keep the retry notice.
 - Fixed: the confirmed-non-US geo rejection now routes to the geo-blocked screen instead of a token-refresh loop ending in a bogus connection error.

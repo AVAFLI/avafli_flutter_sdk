@@ -16,6 +16,11 @@ class RegisterDeviceRequest extends PostRequest<RegisterDeviceResponse> {
   final String platformOS;
   final String sdkVersion;
 
+  /// 3.3.6: the publisher's own stable id for this player (see
+  /// `AvafliUser.publisherUserId`). Omitted from the body when null, so a
+  /// guest registration is byte-for-byte what 3.3.5 sent.
+  final String? publisherUserId;
+
   RegisterDeviceRequest({
     required this.apiKey,
     required this.deviceFingerprint,
@@ -23,6 +28,7 @@ class RegisterDeviceRequest extends PostRequest<RegisterDeviceResponse> {
     required this.timezone,
     required this.platformOS,
     required this.sdkVersion,
+    this.publisherUserId,
   });
 
   @override
@@ -39,6 +45,7 @@ class RegisterDeviceRequest extends PostRequest<RegisterDeviceResponse> {
         // 3.3.1: tells the backend this is the Flutter SDK (platformOS stays the real OS),
         // so the admin compares it with the pub.dev release and labels it "Flutter (iOS)".
         'sdkPlatform': 'flutter',
+        if (publisherUserId != null) 'publisherUserId': publisherUserId,
       };
 
   @override
@@ -327,7 +334,7 @@ class AvafliRequestDefaults {
   AvafliRequestDefaults._();
 
   static String platformOS = 'iOS';
-  static String sdkVersion = '3.3.0';
+  static String sdkVersion = '3.3.6';
 }
 
 /// Response from claiming daily entries (mirrors iOS

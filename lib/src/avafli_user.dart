@@ -9,7 +9,15 @@
 /// final user = AvafliUser(id: 'user123');
 /// ```
 class AvafliUser {
-  /// Your app's unique user ID (Firebase UID, database ID, etc.)
+  /// Your app's unique user ID (Firebase UID, database ID, etc.).
+  ///
+  /// Sent to the backend as `publisherUserId` on device registration (3.3.6)
+  /// and on the email / profile submissions, so a player you already know is
+  /// recognised on a new device and continues their existing account rather
+  /// than starting over on Day 1. Use the same stable id as your own system.
+  /// A guest ([guest]) sends none on registration; the email and profile
+  /// submissions carry the SDK-minted `avafli_guest_…` id, which never links
+  /// accounts. See [publisherUserId] for exactly what goes on the wire.
   final String id;
 
   /// User's first name (optional — the SDK collects it at prize-claim if missing)
@@ -50,6 +58,19 @@ class AvafliUser {
 
   /// True when this value is the [guest] sentinel.
   bool get isGuest => id.isEmpty;
+
+  /// What registration sends as `publisherUserId`: the trimmed [id], or null
+  /// for [guest], a blank id, or one of the SDK's own minted guest ids
+  /// (`avafli_guest_…` / `winr_guest_…`), which identify an install, not a
+  /// person. Null means the field is omitted from the request.
+  String? get publisherUserId {
+    final v = id.trim();
+    if (v.isEmpty) return null;
+    if (v.startsWith('avafli_guest_') || v.startsWith('winr_guest_')) {
+      return null;
+    }
+    return v;
+  }
 
   /// Creates a new [AvafliUser].
   ///
