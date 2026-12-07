@@ -684,7 +684,7 @@ class _AvafliV2CaptureViewState extends State<AvafliV2CaptureView> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Powered by © Avafli',
+                      AvafliV2Strings.poweredBy,
                       style: AvafliV2Font.inter(12,
                           color: AvafliV2Colors.textTertiary),
                     ),

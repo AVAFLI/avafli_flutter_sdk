@@ -21,7 +21,7 @@ abstract class AnalyticsAdapter {
   /// Sets a user property for analytics.
   ///
   /// Part of the adapter contract so your integration can forward
-  /// properties; the SDK itself sets none as of 3.3.6.
+  /// properties; the SDK itself sets none as of 3.3.7.
   void setUserProperty(String name, String value);
 
   /// Identifies a user for analytics tracking.
@@ -33,7 +33,7 @@ abstract class AnalyticsAdapter {
 
 /// Analytics event names.
 ///
-/// Emitted as of 3.3.6: [sdkConfigured], [experiencePresented],
+/// Emitted as of 3.3.7: [sdkConfigured], [experiencePresented],
 /// [experienceDismissed], plus the literals `avafli_daily_entry_claimed`
 /// (`day`, `entries`, and when present `weekly_bonus`, `monthly_bonus`,
 /// `milestone_day`, `milestone_bonus`, `recovered_offline`),
@@ -42,7 +42,7 @@ abstract class AnalyticsAdapter {
 /// emitted while offline are buffered and flushed later with
 /// `original_timestamp` / `original_timestamp_ms` added.
 ///
-/// The remaining constants are reserved names that 3.3.6 does not emit.
+/// The remaining constants are reserved names that 3.3.7 does not emit.
 class AvafliAnalyticsEvents {
   /// `configure()` ran.
   static const String sdkConfigured = 'avafli_sdk_configured';

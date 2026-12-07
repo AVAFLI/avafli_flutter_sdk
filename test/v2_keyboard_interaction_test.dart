@@ -177,9 +177,9 @@ void main() {
       expect(cta.bottom, lessThanOrEqualTo(_kVisibleBottom + 0.5),
           reason: 'CTA must be reachable above the keyboard');
 
-      await tester.ensureVisible(find.text('Powered by © Avafli'));
+      await tester.ensureVisible(find.text('Powered by © ${DateTime.now().year} AVAFLI, LLC'));
       await tester.pumpAndSettle();
-      final footer = tester.getRect(find.text('Powered by © Avafli'));
+      final footer = tester.getRect(find.text('Powered by © ${DateTime.now().year} AVAFLI, LLC'));
       expect(footer.bottom, lessThanOrEqualTo(_kVisibleBottom + 0.5),
           reason: 'legal footer must be reachable above the keyboard');
     });

@@ -37,7 +37,7 @@ The SDK ships its own fonts, icons and images; nothing else to add to `pubspec.y
 
 ```yaml
 dependencies:
-  avafli_sdk: ^3.3.6
+  avafli_sdk: ^3.3.7
 ```
 
 ```bash
@@ -312,7 +312,7 @@ Everything below is exported by `package:avafli_sdk/avafli_sdk.dart`. Members do
 | `Avafli.isAvailable` | `bool` | `false` before `configure()` or while the publisher is suspended / key revoked. |
 | `Avafli.registerPushToken(token)` | `Future<void>` | Forward an FCM token. No-op before `configure()` or for an empty token; failures are logged. |
 | `Avafli.registerForPushNotifications()` | `Future<void>` | Source-compatibility shim: logs at debug level, nothing else. Throws `AvafliError.notConfigured` before `configure()`. |
-| `Avafli.sdkVersion` | `String` | `'3.3.6'` — sent to the backend and in the User-Agent. |
+| `Avafli.sdkVersion` | `String` | `'3.3.7'` — sent to the backend and in the User-Agent. |
 | `Avafli.platformOS` | `String` | `'iOS'`, `'Android'` or `'Web'` at runtime. |
 
 ### `AvafliConfiguration`
@@ -372,7 +372,7 @@ class MyAnalyticsAdapter implements AnalyticsAdapter {
 }
 ```
 
-Events the SDK emits as of 3.3.6:
+Events the SDK emits as of 3.3.7:
 
 | Event | When | Parameters |
 | --- | --- | --- |

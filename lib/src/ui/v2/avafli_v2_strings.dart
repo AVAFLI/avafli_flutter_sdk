@@ -15,6 +15,10 @@
 
 /// User-facing copy for the V2 experience's error and notice states.
 abstract final class AvafliV2Strings {
+  /// Attribution line under the legal links, matching the website footer:
+  /// "Powered by © <year> AVAFLI, LLC".
+  static String get poweredBy =>
+      'Powered by © ${DateTime.now().year} AVAFLI, LLC';
   // ── Field validation (email capture + winner claim form) ──
 
   /// Inline error under the capture screen's email field.

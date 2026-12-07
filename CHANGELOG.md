@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.7 — 2026-12-07
+
+- Changed: the attribution line under the legal links on the entry form now reads “Powered by © <year> AVAFLI, LLC” (the year is computed at runtime), matching the website footer. Was “Powered by © Avafli”. No API change.
+
 ## 3.3.6 — 2026-12-07
 
 - Added: `publisherUserId` on device registration. `AvafliUser.id` is now sent to the backend as `publisherUserId` with `registerDevice` (it already rode on the email and profile submissions). The backend stamps it as `pub_user_id` and uses it as the fallback lookup when the device fingerprint misses, so a player your app already knows who shows up on a new device resolves to their existing Avafli account — streak, entries and email — instead of starting over as a Day-1 stranger. New `AvafliUser.publisherUserId` says exactly what is sent: the trimmed id, or null for `AvafliUser.guest`, a blank id and the SDK's own minted guest ids (`avafli_guest_…` / `winr_guest_…`). When it is null the field is omitted and the request is byte-for-byte what 3.3.5 sent. Brings Flutter level with iOS 3.3.5, Android 3.3.5 and web 3.3.6.

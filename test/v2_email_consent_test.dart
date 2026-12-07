@@ -265,7 +265,7 @@ void main() {
       }
 
       // Branding line survives the row's removal.
-      expect(find.text('Powered by © Avafli'), findsOneWidget);
+      expect(find.text('Powered by © ${DateTime.now().year} AVAFLI, LLC'), findsOneWidget);
     });
   });
 
