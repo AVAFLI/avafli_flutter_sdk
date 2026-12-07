@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Pinned to the version the SDK is developed and released with
+          # (pubspec: flutter >=3.24.0). Bump deliberately, not on every runner refresh.
+          flutter-version: 3.41.4
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      # The example app is analyzed alongside the package; give it its deps.
+      - run: flutter pub get
+        working-directory: example
+      - run: flutter analyze
+      - run: flutter test
