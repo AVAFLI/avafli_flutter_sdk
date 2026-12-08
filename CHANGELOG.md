@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3.11 — 2026-12-08
+
+- Changed: one drawer height rule for every screen. The drawer is as tall as its content, capped at 90% of the screen, on every screen now — the loading skeleton, the email form, the check-your-email code screen, the dashboard, How it works and the status screens (nothing to show / region / session expired, which sit on a 300pt floor so they read as a drawer, not a strip). 3.3.5 and 3.3.9 had moved the dashboard and How it works over one at a time; the email form and the code screen were still full-height drawers with a void under the button. The legal lines (Official Rules, Privacy Policy, Powered by) now sit a few points under the form on the email and code screens instead of being pinned to the bottom of a full-height sheet. The winner-claim flow keeps its fixed 90% drawer (its sliding pages and layered art need a definite height). Mirrors web SDK 3.3.11.
+- Changed: the drawer animates between heights when the screen changes (320 ms, ease-out) instead of snapping; off when the platform asks for reduced motion (`MediaQuery.disableAnimations`). The slide-in is unchanged.
+- Changed: keyboard behaviour on the email and code screens. While a field has focus the drawer grows towards its cap and the focused field, checkboxes and button scroll clear of the keyboard, as before; when the keyboard closes the drawer returns to its content height.
+- 3.3.10 was skipped so the version number lines up with the web SDK.
+
 ## 3.3.9 — 2026-12-08
 
 - Added: `hidePrizeHeadline` on `Giveaway`. When a prize image already carries the prize text, Avafli flags it in the admin and the served giveaway carries `hidePrizeHeadline: true`; the dashboard prize card then shows the stats strip and the whole 3:1 image with no "Win …" headline band under it. No API change and nothing for the host app to do. The flag is only honoured with a `prizeImageUrl`, and the headline is always kept when a shared-giveaway sponsor line has to show in it. The bundled default art is unchanged. Mirrors web SDK 3.3.8.

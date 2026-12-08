@@ -122,6 +122,11 @@ class _AvafliV2LoadingViewState extends State<AvafliV2LoadingView>
                 padding: const EdgeInsets.symmetric(horizontal: 30),
                 child: _block(double.infinity, 54, radius: 27),
               ),
+              // 3.3.11: the skeleton is content-sized like every screen now
+              // (the scroll view shrink-wraps its column under the drawer's
+              // cap), so it ends with the dashboard's own bottom spacing
+              // instead of running off a fixed-height sheet.
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -141,6 +146,35 @@ class _AvafliV2LoadingViewState extends State<AvafliV2LoadingView>
   }
 }
 
+/// 3.3.11: the centred status screens (nothing to show / region / session)
+/// have little content. In a content-sized drawer they would collapse to a
+/// strip, so they sit on a 300pt floor (web: `.wv2-center-state`
+/// `min-height: 300px`) and centre within it; more content grows the drawer,
+/// still under its cap. `heightFactor: 1` makes the Center shrink-wrap
+/// vertically instead of filling the cap.
+class AvafliV2CenterState extends StatelessWidget {
+  /// The drawer floor for a status screen, in logical pixels.
+  static const double minHeight = 300;
+
+  final Widget child;
+
+  const AvafliV2CenterState({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: minHeight),
+      child: Center(
+        heightFactor: 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 30),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// Nothing to pitch (or opted out / errored) — quiet empty state.
 class AvafliV2EmptyStateView extends StatelessWidget {
   final Color accent;
@@ -154,7 +188,7 @@ class AvafliV2EmptyStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return AvafliV2CenterState(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -197,7 +231,7 @@ class AvafliV2GeoBlockedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return AvafliV2CenterState(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
         child: Column(
@@ -251,7 +285,7 @@ class AvafliV2SessionExpiredView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return AvafliV2CenterState(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 30),
         child: Column(
@@ -423,6 +457,10 @@ class AvafliV2CaptureView extends StatefulWidget {
 }
 
 class _AvafliV2CaptureViewState extends State<AvafliV2CaptureView> {
+  /// 3.3.10: points between the CLAIM MY N ENTRIES pill and the legal
+  /// sentence. Matches the web SDK's capture stack (18px gap + 6px).
+  static const double _legalGapAboveCta = 24;
+
   final TextEditingController _email = TextEditingController();
   final FocusNode _emailFocus = FocusNode();
 
@@ -512,190 +550,188 @@ class _AvafliV2CaptureViewState extends State<AvafliV2CaptureView> {
   Widget build(BuildContext context) {
     // Natural dismissal (shared helper): tap on empty space or a drag on the
     // scrollable closes the keyboard; controls keep winning their taps.
+    // 2.9: the accent-blue radial glow is gone — the capture screen sits on
+    // the SAME flat dark surface as the streak dashboard drawer
+    // (AvafliV2Colors.gunmetal), so Day 1 and Day 2+ read as one product.
+    // 3.3.10: content-sized like the dashboard and How it works — Flexible
+    // (not Expanded) + mainAxisSize.min, so the drawer is exactly header +
+    // titles + prize strip + form + CTA + legal block on a tall phone, and
+    // scrolls under the 90% cap on a short one. The legal block sits a fixed
+    // gap under the CTA instead of being pushed to the bottom of a
+    // fixed-height sheet (the old LayoutBuilder + IntrinsicHeight + Spacer
+    // left a void between the two). Mirrors web SDK 3.3.10.
     return AvafliV2KeyboardDismiss(
-        child: Stack(
-      fit: StackFit.expand,
-      children: [
-        // 2.9: the accent-blue radial glow is gone — the capture screen sits
-        // on the SAME flat dark surface as the streak dashboard drawer
-        // (AvafliV2Colors.gunmetal), so Day 1 and Day 2+ read as one product.
-        const ColoredBox(color: AvafliV2Colors.gunmetal),
-        // LayoutBuilder + minHeight + IntrinsicHeight let the Spacer below the
-        // CTA push the legal block to the drawer's bottom edge on tall
-        // screens, while short screens / a raised keyboard degrade to plain
-        // scrolling (the Spacer collapses to zero; the SizedBox above the
-        // legal block is the guaranteed minimum gap under the button).
-        LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            // Keyboard-aware: inside the experience's resizing Scaffold this
-            // resolves to 0; it guards hosts/tests without that chrome so the
-            // email field and CTA always scroll clear of the keyboard.
-            padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  children: [
-                    const SizedBox(height: 18),
-                    AvafliV2Header(
-                      logoUrl: widget.logoUrl,
-                      onInfo: widget.onInfo,
-                      onClose: widget.onClose,
-                    ),
-                    const SizedBox(height: 18),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      child: Column(
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            // "EARN." carries the publisher's PRIMARY brand
-                            // color (the same branding primary the CTAs
-                            // use); VISIT. / WIN. stay white.
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  const TextSpan(text: 'VISIT. '),
-                                  TextSpan(
-                                    text: 'EARN.',
-                                    style: TextStyle(color: widget.accent),
-                                  ),
-                                  const TextSpan(text: ' WIN.'),
-                                ],
-                              ),
-                              maxLines: 1,
-                              style: AvafliV2Font.inter(
-                                40,
-                                weight: FontWeight.w900,
-                                letterSpacing: -1.2,
-                                height: 1.05,
-                              ),
+        child: ColoredBox(
+      color: AvafliV2Colors.gunmetal,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              // Keyboard-aware: inside the experience's resizing Scaffold this
+              // resolves to 0 (the Scaffold already shrank the drawer's cap by
+              // the keyboard, and AvafliV2EnsureVisible scrolls the focused
+              // field clear); it guards hosts/tests without that chrome so the
+              // email field and CTA always scroll clear of the keyboard.
+              padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom),
+              child: Column(
+                children: [
+                  const SizedBox(height: 18),
+                  AvafliV2Header(
+                    logoUrl: widget.logoUrl,
+                    onInfo: widget.onInfo,
+                    onClose: widget.onClose,
+                  ),
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: Column(
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          // "EARN." carries the publisher's PRIMARY brand
+                          // color (the same branding primary the CTAs
+                          // use); VISIT. / WIN. stay white.
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                const TextSpan(text: 'VISIT. '),
+                                TextSpan(
+                                  text: 'EARN.',
+                                  style: TextStyle(color: widget.accent),
+                                ),
+                                const TextSpan(text: ' WIN.'),
+                              ],
+                            ),
+                            maxLines: 1,
+                            style: AvafliV2Font.inter(
+                              40,
+                              weight: FontWeight.w900,
+                              letterSpacing: -1.2,
+                              height: 1.05,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'VISIT DAILY.  EARN ENTRIES.  WIN BIG!',
-                            style:
-                                AvafliV2Font.inter(15, weight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'VISIT DAILY.  EARN ENTRIES.  WIN BIG!',
+                          style:
+                              AvafliV2Font.inter(15, weight: FontWeight.w700),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 18),
-                    _prizeStrip(),
-                    const SizedBox(height: 18),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      child: Column(
-                        children: [
-                          // Focusing the email field scrolls it (and the CTA
-                          // below) clear of the software keyboard.
-                          AvafliV2EnsureVisible(
-                            focusNode: _emailFocus,
-                            child: _emailField(),
-                          ),
-                          if (_showsEmailError ||
-                              widget.submitError != null) ...[
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 4),
-                                child: Text(
-                                  // Validation wins: a malformed address must be
-                                  // fixed before a transport retry means anything.
-                                  _showsEmailError
-                                      ? AvafliV2Strings.invalidEmail
-                                      : widget.submitError!,
-                                  style: AvafliV2Font.inter(
-                                    13,
-                                    color: AvafliV2Colors.errorRed,
-                                  ),
+                  ),
+                  const SizedBox(height: 18),
+                  _prizeStrip(),
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: Column(
+                      children: [
+                        // Focusing the email field scrolls it (and the CTA
+                        // below) clear of the software keyboard.
+                        AvafliV2EnsureVisible(
+                          focusNode: _emailFocus,
+                          child: _emailField(),
+                        ),
+                        if (_showsEmailError || widget.submitError != null) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Text(
+                                // Validation wins: a malformed address must be
+                                // fixed before a transport retry means anything.
+                                _showsEmailError
+                                    ? AvafliV2Strings.invalidEmail
+                                    : widget.submitError!,
+                                style: AvafliV2Font.inter(
+                                  13,
+                                  color: AvafliV2Colors.errorRed,
                                 ),
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 14),
-                          _ageCheckbox(),
-                          const SizedBox(height: 10),
-                          _marketingConsentCheckbox(),
-                          const SizedBox(height: 14),
-                          AvafliV2PillButton(
-                            accent: widget.accent,
-                            title: 'CLAIM MY $_day1Entries ENTRIES',
-                            isLoading: widget.isSubmitting,
-                            enabled: _canSubmit,
-                            onTap: () => widget.onSubmit(
-                              _lockedEmail ?? _email.text.trim(),
-                              ageConfirmed: _isAdult,
-                              marketingConsent: _marketingConsent,
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        _ageCheckbox(),
+                        const SizedBox(height: 10),
+                        _marketingConsentCheckbox(),
+                        const SizedBox(height: 14),
+                        AvafliV2PillButton(
+                          accent: widget.accent,
+                          title: 'CLAIM MY $_day1Entries ENTRIES',
+                          isLoading: widget.isSubmitting,
+                          enabled: _canSubmit,
+                          onTap: () => widget.onSubmit(
+                            _lockedEmail ?? _email.text.trim(),
+                            ageConfirmed: _isAdult,
+                            marketingConsent: _marketingConsent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // 3.3.10: a fixed gap under the CTA (the web stack's 18px
+                  // gap + 6px), no Spacer — the drawer ends where the legal
+                  // block does.
+                  const SizedBox(height: _legalGapAboveCta),
+                  // The single legal instance on this screen: the sentence itself
+                  // carries the tappable, underlined Official Rules / Privacy
+                  // Policy spans (the separate links row lives on other screens
+                  // only).
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 30),
+                    child: Text.rich(
+                      TextSpan(
+                        style: AvafliV2Font.inter(
+                          12,
+                          color: AvafliV2Colors.textTertiary,
+                        ),
+                        children: [
+                          const TextSpan(
+                            text: 'Your email lets us contact you if you win. '
+                                'By entering you agree to the ',
+                          ),
+                          TextSpan(
+                            text: 'Official Rules',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationColor: AvafliV2Colors.textTertiary,
                             ),
+                            recognizer: _rulesTap,
+                          ),
+                          const TextSpan(text: ' & '),
+                          TextSpan(
+                            text: 'Privacy Policy',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationColor: AvafliV2Colors.textTertiary,
+                            ),
+                            recognizer: _privacyTap,
                           ),
                         ],
                       ),
+                      textAlign: TextAlign.center,
                     ),
-                    // Anchors the legal block to the bottom of the drawer on tall
-                    // screens; collapses to zero when space is tight so the
-                    // SizedBox above the legal block stays the minimum CTA gap.
-                    const Spacer(),
-                    const SizedBox(height: 18),
-                    // The single legal instance on this screen: the sentence itself
-                    // carries the tappable, underlined Official Rules / Privacy
-                    // Policy spans (the separate links row lives on other screens
-                    // only).
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 30),
-                      child: Text.rich(
-                        TextSpan(
-                          style: AvafliV2Font.inter(
-                            12,
-                            color: AvafliV2Colors.textTertiary,
-                          ),
-                          children: [
-                            const TextSpan(
-                              text:
-                                  'Your email lets us contact you if you win. '
-                                  'By entering you agree to the ',
-                            ),
-                            TextSpan(
-                              text: 'Official Rules',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                decoration: TextDecoration.underline,
-                                decorationColor: AvafliV2Colors.textTertiary,
-                              ),
-                              recognizer: _rulesTap,
-                            ),
-                            const TextSpan(text: ' & '),
-                            TextSpan(
-                              text: 'Privacy Policy',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                decoration: TextDecoration.underline,
-                                decorationColor: AvafliV2Colors.textTertiary,
-                              ),
-                              recognizer: _privacyTap,
-                            ),
-                          ],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      AvafliV2Strings.poweredBy,
-                      style: AvafliV2Font.inter(12,
-                          color: AvafliV2Colors.textTertiary),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    AvafliV2Strings.poweredBy,
+                    style: AvafliV2Font.inter(12,
+                        color: AvafliV2Colors.textTertiary),
+                  ),
+                  const SizedBox(height: 24),
+                ],
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ));
   }
 
@@ -1503,8 +1539,18 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
       // drawer surface as capture and the dashboard — no glow, no
       // off-drawer charcoal — so adoption/verify reads as the same product.
       color: AvafliV2Colors.gunmetal,
+      // 3.3.11: content-sized like every other screen — Flexible (not
+      // Expanded) + mainAxisSize.min, so the drawer is exactly header + copy
+      // + code box + VERIFY + "Send a new code" + legal block on a tall
+      // phone and scrolls under the 90% cap on a short one. The legal block
+      // sits a fixed gap under the last line instead of at the bottom of a
+      // fixed-height sheet with a void above it. With the keyboard up the
+      // resizing Scaffold shrinks the cap, the body scrolls and
+      // AvafliV2EnsureVisible brings the code box clear. Mirrors web SDK
+      // 3.3.11.
       child: SafeArea(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             AvafliV2Header(
               logoUrl: widget.logoUrl,
@@ -1513,7 +1559,7 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
               onInfo: widget.onInfo,
               onClose: widget.onClose,
             ),
-            Expanded(
+            Flexible(
               child: SingleChildScrollView(
                 // Keyboard-aware bottom padding (0 inside the resizing
                 // experience Scaffold; guards bare hosts/tests).
@@ -1708,7 +1754,9 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
               ),
             ),
             // Same legal footer as the capture screen — one consent flow, one
-            // footer; without it the sheet trails off into a void.
+            // footer. 3.3.11: it sits 18 (scroll padding) + 6 under the last
+            // line, the same 24 the capture screen leaves under its CTA.
+            const SizedBox(height: 6),
             AvafliV2LegalLinks(rulesUrl: widget.rulesUrl, showPoweredBy: true),
             const SizedBox(height: 24),
           ],

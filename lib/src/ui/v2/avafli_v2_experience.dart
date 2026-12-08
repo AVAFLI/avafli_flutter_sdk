@@ -1693,6 +1693,16 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
   // Build
   // -------------------------------------------------------------------------
 
+  /// 3.3.11: the only screen that keeps the fixed 90% drawer. Every other
+  /// phase is content-sized under the same cap (see the drawer comment in
+  /// [build]). The winner-claim flow needs a definite height: its steps
+  /// cross-fade in an AnimatedSwitcher, the splash and confirmation layer
+  /// confetti over a Positioned.fill Stack, and the claim form slides pages.
+  /// The in-app legal webview is pushed as its own full-screen route and the
+  /// delete-my-data confirmation covers the whole screen, so neither needs
+  /// the drawer behind it to change size.
+  bool get _drawerIsFixedHeight => _phase == _V2Phase.winnerClaim;
+
   @override
   Widget build(BuildContext context) {
     final latestWinner = _giveaway?.latestWinner;
@@ -1739,21 +1749,31 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
                     // .animation(_, value:) is symmetric).
                     duration: avafliV2DrawerSpring.duration,
                     curve: avafliV2DrawerSpring,
-                    // 3.3.5: the DASHBOARD drawer is content-sized — exactly
-                    // header + prize card + rail + come-back strip + pinned
-                    // footer — capped at 90% of the screen. A tall phone gets
-                    // a shorter drawer with no void above GOT IT; a short one
-                    // gets the cap, the body scrolls and GOT IT stays pinned.
-                    // 3.3.9: the HOW IT WORKS drawer is content-sized the
-                    // same way. Every other screen keeps the fixed 90% it is
-                    // designed around (bottom-anchored legal text, sliding
-                    // claim pages).
+                    // 3.3.11: ONE sizing rule for every screen — the drawer
+                    // is exactly as tall as its content, capped at 90% of
+                    // the screen, and the body scrolls under the cap. The
+                    // dashboard (3.3.5), How it works (3.3.9) and the email
+                    // form got there one at a time; the loading skeleton,
+                    // the code screen and the centred status screens now
+                    // follow (each measures itself: Column mainAxisSize.min,
+                    // Flexible, no Spacer; the status screens carry a 300pt
+                    // floor so they read as a drawer, not a strip). The one
+                    // EXCEPTION keeps the fixed 90% it is designed around:
+                    // the winner-claim flow, whose steps cross-fade in an
+                    // AnimatedSwitcher and whose splash / confirmation
+                    // layer art in a Stack and whose form slides pages, all
+                    // of which need a definite height. With the keyboard up,
+                    // the resizing Scaffold shrinks `constraints`, so the
+                    // cap (90% of what is left) bounds the drawer while a
+                    // field is focused; it settles back to content height
+                    // when the keyboard closes. Height changes between
+                    // screens glide (AnimatedSize below) instead of
+                    // snapping. Mirrors web SDK 3.3.11.
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: _phase == _V2Phase.streak ||
-                                _phase == _V2Phase.howItWorks
-                            ? 0
-                            : constraints.maxHeight * 0.90,
+                        minHeight: _drawerIsFixedHeight
+                            ? constraints.maxHeight * 0.90
+                            : 0,
                         maxHeight: constraints.maxHeight * 0.90,
                       ),
                       child: SizedBox(
@@ -1763,7 +1783,23 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
                               top: Radius.circular(30)),
                           child: ColoredBox(
                             color: AvafliV2Colors.gunmetal,
-                            child: _drawerContent(),
+                            // Glides between the heights two screens want
+                            // (web: 0.32s ease-out). Anchored at the bottom
+                            // so the drawer grows and shrinks from its top
+                            // edge, the way a bottom sheet should; inside
+                            // the ClipRRect so the corners stay rounded
+                            // mid-animation. The first layout sizes directly;
+                            // under a reduced-motion setting the sheet is
+                            // not wrapped at all (AnimatedSize cannot take a
+                            // zero duration), so it snaps.
+                            child: MediaQuery.disableAnimationsOf(context)
+                                ? _drawerContent()
+                                : AnimatedSize(
+                                    duration: avafliV2DrawerResizeDuration,
+                                    curve: avafliV2DrawerResizeCurve,
+                                    alignment: Alignment.bottomCenter,
+                                    child: _drawerContent(),
+                                  ),
                           ),
                         ),
                       ),

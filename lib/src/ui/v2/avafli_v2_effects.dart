@@ -705,3 +705,9 @@ final avafliV2ModalSpring = // iOS: .spring(response: 0.4, dampingFraction: 0.8)
     AvafliV2SpringCurve(response: 0.4, damping: 0.8);
 final avafliV2CarouselSpring = // iOS: .spring(response: 0.5, dampingFraction: 0.85)
     AvafliV2SpringCurve(response: 0.5, damping: 0.85);
+
+/// 3.3.11: the drawer's height change between two screens (web SDK:
+/// `height 0.32s cubic-bezier(0.2, 0.8, 0.3, 1)` — an ease-out). The slide-in
+/// keeps [avafliV2DrawerSpring]; this only drives [AnimatedSize] on the sheet.
+const Duration avafliV2DrawerResizeDuration = Duration(milliseconds: 320);
+const Curve avafliV2DrawerResizeCurve = Curves.easeOutCubic;
