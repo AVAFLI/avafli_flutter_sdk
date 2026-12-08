@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'avafli_haptics.dart';
 import 'avafli_v2_effects.dart';
 import 'avafli_v2_legal.dart';
 import 'avafli_v2_strings.dart';
@@ -116,7 +117,8 @@ class AvafliV2Header extends StatelessWidget {
 
   Widget _circleButton({required VoidCallback onTap, required Widget child}) {
     return GestureDetector(
-      onTap: onTap,
+      // 3.4.0: icon buttons (back / ? / close) tap-haptic on the gesture.
+      onTap: AvafliHaptics.tapping(onTap),
       behavior: HitTestBehavior.opaque,
       child: Container(
         width: 36,
@@ -275,7 +277,7 @@ class AvafliV2VerifyEmailChip extends StatelessWidget {
       button: true,
       label: AvafliV2Strings.emailVerifyChip,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: AvafliHaptics.tapping(onTap),
         behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1472,6 +1474,10 @@ class AvafliV2PillButton extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
+  /// 3.4.0: copy shown beside the spinner while [isLoading] ("CHECKING…").
+  /// Null keeps the spinner-only busy state every pill had before.
+  final String? loadingTitle;
+
   const AvafliV2PillButton({
     super.key,
     required this.accent,
@@ -1479,14 +1485,29 @@ class AvafliV2PillButton extends StatelessWidget {
     this.isLoading = false,
     this.enabled = true,
     required this.onTap,
+    this.loadingTitle,
   });
+
+  /// True while the pill ignores taps — disabled or busy.
+  bool get isInert => !enabled || isLoading;
+
+  static TextStyle get _titleStyle => AvafliV2Font.inter(
+        24,
+        weight: FontWeight.w800,
+        letterSpacing: -0.72,
+      );
 
   @override
   Widget build(BuildContext context) {
+    final style = _titleStyle;
+    final busyTitle = loadingTitle;
     return Opacity(
-      opacity: enabled ? 1 : 0.5,
+      // 3.4.0: a busy pill is dimmed like a disabled one, so it reads as
+      // "not tappable" and nobody taps VERIFY twice.
+      opacity: isInert ? 0.5 : 1,
       child: GestureDetector(
-        onTap: (enabled && !isLoading) ? onTap : null,
+        // 3.4.0: every pill taps with a light haptic, on the gesture.
+        onTap: isInert ? null : AvafliHaptics.tapping(onTap),
         behavior: HitTestBehavior.opaque,
         child: Container(
           height: 60,
@@ -1497,14 +1518,36 @@ class AvafliV2PillButton extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: isLoading
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2.5,
-                  ),
-                )
+              ? (busyTitle == null
+                  ? SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        color: style.color,
+                        strokeWidth: 2.5,
+                      ),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: style.color,
+                                strokeWidth: 2.5,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(busyTitle, maxLines: 1, style: style),
+                          ],
+                        ),
+                      ),
+                    ))
               : Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: FittedBox(
@@ -1512,11 +1555,7 @@ class AvafliV2PillButton extends StatelessWidget {
                     child: Text(
                       title,
                       maxLines: 1,
-                      style: AvafliV2Font.inter(
-                        24,
-                        weight: FontWeight.w800,
-                        letterSpacing: -0.72,
-                      ),
+                      style: style,
                     ),
                   ),
                 ),
@@ -1577,7 +1616,7 @@ class AvafliV2LegalLinks extends StatelessWidget {
 
   Widget _link(String title, VoidCallback onTap) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: AvafliHaptics.tapping(onTap),
       behavior: HitTestBehavior.opaque,
       child: Text(
         title,

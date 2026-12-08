@@ -36,6 +36,7 @@ import '../../storage/storage.dart';
 import '../../avafli.dart';
 import '../../avafli_configuration.dart';
 import '../../avafli_error.dart';
+import 'avafli_haptics.dart';
 import 'avafli_v2_claim.dart';
 import 'avafli_v2_components.dart';
 import 'avafli_v2_effects.dart';
@@ -195,6 +196,9 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
   bool _isVerifyingEmail = false;
   String? _emailVerifyError;
 
+  /// 3.4.0: a soft-verification resend is in flight (locks "Send a new code").
+  bool _isResendingEmailVerification = false;
+
   // ── V2 reveal flow (Day 2+) — mirrors iOS AvafliExperienceViewModel ──
   //
   // The dashboard's FIRST VISIBLE FRAME is the celebration (the CTO's final
@@ -217,6 +221,8 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
 
   void _revealClaim() {
     if (_pendingRevealGrant == null || _claimRevealed) return;
+    // 3.4.0: the celebration lands in the hand too (medium → heavy).
+    AvafliHaptics.perform(AvafliHapticKind.celebrate);
     setState(() => _claimRevealed = true);
   }
 
@@ -724,6 +730,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
     final stored = await storage.getStreakState();
     final today = DateTime.now();
     final ladder = _displayLadder;
+    final wasOnDashboard = _phase == _V2Phase.streak;
 
     // ── Backend is source of truth for claim status ──
     if (backendClaimedToday != null) {
@@ -763,6 +770,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
         _claimedToday = backendClaimedToday;
         _phase = _V2Phase.streak;
       });
+      _hapticDashboardReveal(wasOnDashboard);
       return;
     }
 
@@ -779,6 +787,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
           _claimedToday = true;
           _phase = _V2Phase.streak;
         });
+        _hapticDashboardReveal(wasOnDashboard);
       } else if (!_hydratedFromCache) {
         _setPhase(_V2Phase.error);
       }
@@ -795,6 +804,14 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
       _claimedToday = false;
       _phase = _V2Phase.streak;
     });
+    _hapticDashboardReveal(wasOnDashboard);
+  }
+
+  /// 3.4.0: a light tap as the streak dashboard first shows — unless a
+  /// celebration is staged, which marks the moment itself in [_revealClaim].
+  void _hapticDashboardReveal(bool wasOnDashboard) {
+    if (wasOnDashboard || _pendingRevealGrant != null) return;
+    AvafliHaptics.perform(AvafliHapticKind.tap);
   }
 
   // -------------------------------------------------------------------------
@@ -819,6 +836,8 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
         marketingConsent: marketingConsent,
         publisherUserId: widget.configuration.user.id,
       ));
+      // 3.4.0: the address was accepted (a code may still follow).
+      AvafliHaptics.perform(AvafliHapticKind.success);
 
       // Cross-device streak unification: if this email already belonged to an
       // existing user under this publisher (another device/SDK), the backend
@@ -887,6 +906,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
       // Stay ON the capture screen with an inline, retryable error — never
       // proceed as if the submit worked, and never surface the backend's
       // raw text.
+      AvafliHaptics.perform(AvafliHapticKind.error);
       setState(() {
         _isSubmittingEmail = false;
         _emailSubmitError = AvafliV2Strings.emailSubmitFailed;
@@ -1349,6 +1369,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
       _prizeClaim = _prizeClaim
           ?.withVerification(const ClaimVerification(required: false));
       Logger.instance.info('Prize claim: email ownership verified');
+      AvafliHaptics.perform(AvafliHapticKind.success); // 3.4.0
       if (!mounted) return;
       setState(() => _claimCodeStatus = AvafliV2Strings.claimCodeVerified);
       _claimVerifiedTimer = Timer(_claimVerifiedHold, () {
@@ -1569,6 +1590,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
         promoConsentGranted: form.promoConsentGranted,
       ));
       if (!mounted) return;
+      AvafliHaptics.perform(AvafliHapticKind.success); // 3.4.0
       setState(() {
         _isSubmittingClaim = false;
         _submittedClaimForm = form;
@@ -1849,6 +1871,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
     try {
       final response = await widget.networkClient
           .send(VerifyAdoptionCodeRequest(code: code));
+      AvafliHaptics.perform(AvafliHapticKind.success); // 3.4.0
       if (response.adopted && response.token != null && response.uuid != null) {
         await widget.secureStorage.saveAuthToken(response.token!);
         if (response.refreshToken != null) {
@@ -2088,6 +2111,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
       if (!mounted) return;
       if (response.verified) {
         Logger.instance.info('Email verified');
+        AvafliHaptics.perform(AvafliHapticKind.success); // 3.4.0
         _analytics?.track('avafli_email_verified', const {});
         setState(() {
           _unverified = false;
@@ -2120,16 +2144,27 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
   /// failed resend surfaces inline (same as the adoption resend fix), never
   /// stranding the user.
   Future<void> _resendEmailVerification() async {
-    if (_phase != _V2Phase.emailVerify || _isVerifyingEmail) return;
-    setState(() => _emailVerifyError = null);
+    if (_phase != _V2Phase.emailVerify ||
+        _isVerifyingEmail ||
+        _isResendingEmailVerification) {
+      return;
+    }
+    setState(() {
+      _emailVerifyError = null;
+      _isResendingEmailVerification = true;
+    });
     try {
       await widget.networkClient.send(ResendEmailVerificationRequest());
       // Success (or a benign already-sent) — stay on the code screen, ready
       // for input. Nothing else to do.
+      if (mounted) setState(() => _isResendingEmailVerification = false);
     } catch (e) {
       Logger.instance.error('Resend email verification code failed', e);
       if (!mounted) return;
-      setState(() => _emailVerifyError = AvafliV2Strings.codeResendFailed);
+      setState(() {
+        _isResendingEmailVerification = false;
+        _emailVerifyError = AvafliV2Strings.codeResendFailed;
+      });
     }
   }
 
@@ -2164,6 +2199,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
           rulesUrl: _rulesUrl,
           email: _pendingVerificationEmail ?? '',
           isVerifying: _isVerifyingCode,
+          isResendingCode: _isSubmittingEmail,
           errorText: _codeError,
           // Re-staged adoption (2.9): no locally-held email to interpolate —
           // the "pick up where you left off" copy replaces the default.
@@ -2185,6 +2221,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
           rulesUrl: _rulesUrl,
           email: '',
           isVerifying: _isVerifyingEmail,
+          isResendingCode: _isResendingEmailVerification,
           errorText: _emailVerifyError,
           title: AvafliV2Strings.emailVerifyTitle,
           subtitle: AvafliV2Strings.emailVerifySubtitle,
@@ -2319,6 +2356,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
           rulesUrl: _rulesUrl,
           email: '',
           isVerifying: _isConfirmingClaimCode,
+          isResendingCode: _isSendingClaimCode,
           errorText: _claimCodeError,
           onErrorRetry: _claimCodeErrorRetryable
               ? () => unawaited(_sendClaimCode(resend: _claimCodeSendWasResend))

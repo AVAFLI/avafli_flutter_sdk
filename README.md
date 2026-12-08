@@ -37,7 +37,7 @@ The SDK ships its own fonts, icons and images; nothing else to add to `pubspec.y
 
 ```yaml
 dependencies:
-  avafli_sdk: ^3.3.11
+  avafli_sdk: ^3.4.0
 ```
 
 ```bash
@@ -314,7 +314,7 @@ Everything below is exported by `package:avafli_sdk/avafli_sdk.dart`. Members do
 | `Avafli.isAvailable` | `bool` | `false` before `configure()` or while the publisher is suspended / key revoked. |
 | `Avafli.registerPushToken(token)` | `Future<void>` | Forward an FCM token. No-op before `configure()` or for an empty token; failures are logged. |
 | `Avafli.registerForPushNotifications()` | `Future<void>` | Source-compatibility shim: logs at debug level, nothing else. Throws `AvafliError.notConfigured` before `configure()`. |
-| `Avafli.sdkVersion` | `String` | `'3.3.11'` — sent to the backend and in the User-Agent. |
+| `Avafli.sdkVersion` | `String` | `'3.4.0'` — sent to the backend and in the User-Agent. |
 | `Avafli.platformOS` | `String` | `'iOS'`, `'Android'` or `'Web'` at runtime. |
 
 ### `AvafliConfiguration`
@@ -344,6 +344,9 @@ Everything below is exported by `package:avafli_sdk/avafli_sdk.dart`. Members do
 | `logging` | `LoggingLevel` | `.error` | `.none`, `.error`, `.info`, `.debug` |
 | `analyticsAdapter` | `AnalyticsAdapter?` | `null` | Receives the events below |
 | `enablePushReminders` | `bool` | `true` | `false` disables token registration |
+| `hapticsEnabled` | `bool` | `true` | `false` keeps the drawer from playing haptic feedback |
+
+Haptics (3.4.0): the drawer plays the platform's standard feedback — a light tap on buttons, links and icons, a click on the consent checkboxes, a firmer pulse when an email or code is accepted or a prize claim is sent, a buzz on a wrong code or a failed submit, and a short two-beat pattern when the day's entries land. iOS and Android only; a no-op elsewhere. If your app has its own haptics policy, pass `AvafliOptions(hapticsEnabled: false)`.
 
 ### `AvafliAutoOpen`
 
@@ -374,7 +377,7 @@ class MyAnalyticsAdapter implements AnalyticsAdapter {
 }
 ```
 
-Events the SDK emits as of 3.3.11:
+Events the SDK emits as of 3.4.0:
 
 | Event | When | Parameters |
 | --- | --- | --- |

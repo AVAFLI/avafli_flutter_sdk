@@ -25,11 +25,20 @@ class AvafliOptions {
   /// project, configured in the Avafli dashboard.
   final bool enablePushReminders;
 
+  /// Whether the drawer plays haptic feedback (default true): a light tap
+  /// on buttons, links and icons, a click on checkboxes, a firmer pulse when
+  /// an email or code is accepted or a claim is sent, a buzz on a wrong
+  /// code, and a short two-beat pattern for the daily entries celebration.
+  /// Uses the platform's standard feedback on iOS and Android; a no-op
+  /// elsewhere. Set to `false` to keep the drawer silent.
+  final bool hapticsEnabled;
+
   /// Creates a new [AvafliOptions] instance with optional behavior toggles.
   const AvafliOptions({
     this.logging = LoggingLevel.error,
     this.analyticsAdapter,
     this.enablePushReminders = true,
+    this.hapticsEnabled = true,
   });
 
   /// Creates a copy with the given fields replaced.
@@ -37,11 +46,13 @@ class AvafliOptions {
     LoggingLevel? logging,
     AnalyticsAdapter? analyticsAdapter,
     bool? enablePushReminders,
+    bool? hapticsEnabled,
   }) {
     return AvafliOptions(
       logging: logging ?? this.logging,
       analyticsAdapter: analyticsAdapter ?? this.analyticsAdapter,
       enablePushReminders: enablePushReminders ?? this.enablePushReminders,
+      hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
     );
   }
 }

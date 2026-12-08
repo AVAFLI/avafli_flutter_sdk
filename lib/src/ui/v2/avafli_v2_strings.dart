@@ -127,6 +127,15 @@ abstract final class AvafliV2Strings {
   /// The retry affordance beside a failed send.
   static const String claimCodeRetry = 'Try again';
 
+  /// 3.4.0: the VERIFY pill while a code is being checked.
+  static const String codeChecking = 'CHECKING…';
+
+  /// 3.4.0: the paste shortcut under the code field (clipboard has text).
+  static const String codePaste = 'Paste code';
+
+  /// 3.4.0: shown for a moment when the clipboard held no 6-digit code.
+  static const String codeClipboardEmpty = 'No code on the clipboard';
+
   /// "Send a new code" while it is locked, with the live countdown.
   static String claimCodeResendIn(Duration remaining) {
     final seconds = remaining.inSeconds < 0 ? 0 : remaining.inSeconds;

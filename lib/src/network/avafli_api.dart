@@ -334,7 +334,7 @@ class AvafliRequestDefaults {
   AvafliRequestDefaults._();
 
   static String platformOS = 'iOS';
-  static String sdkVersion = '3.3.11';
+  static String sdkVersion = '3.4.0';
 }
 
 /// Response from claiming daily entries (mirrors iOS

@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/giveaway.dart';
+import 'avafli_haptics.dart';
 import 'avafli_v2_effects.dart';
 import 'avafli_v2_svg_icon.dart';
 import 'avafli_v2_theme.dart';
@@ -26,7 +27,7 @@ class AvafliV2WinnerBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: AvafliHaptics.tapping(onTap),
       behavior: HitTestBehavior.opaque,
       child: Container(
         height: 70,
@@ -223,7 +224,7 @@ class _AvafliV2WinnerModalState extends State<AvafliV2WinnerModal> {
             top: 12,
             right: 12,
             child: GestureDetector(
-              onTap: widget.onDismiss,
+              onTap: AvafliHaptics.tapping(widget.onDismiss),
               behavior: HitTestBehavior.opaque,
               child: Container(
                 width: 36,

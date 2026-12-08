@@ -16,6 +16,7 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'avafli_haptics.dart';
 import 'avafli_v2_components.dart';
 import 'avafli_v2_strings.dart';
 import 'avafli_v2_svg_icon.dart';
@@ -293,7 +294,7 @@ class _AvafliV2LegalWebViewState extends State<AvafliV2LegalWebView> {
           ),
           const SizedBox(width: 12),
           GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: AvafliHaptics.tapping(() => Navigator.of(context).pop()),
             behavior: HitTestBehavior.opaque,
             child: Container(
               width: 36,
@@ -515,7 +516,8 @@ class _AvafliV2OptOutFlowState extends State<AvafliV2OptOutFlow> {
                           ),
                           const SizedBox(height: 14),
                           GestureDetector(
-                            onTap: inFlight ? null : _cancel,
+                            onTap:
+                                inFlight ? null : AvafliHaptics.tapping(_cancel),
                             behavior: HitTestBehavior.opaque,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(

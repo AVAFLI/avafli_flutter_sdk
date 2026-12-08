@@ -19,6 +19,7 @@ import 'services/push_notification_manager.dart';
 import 'storage/preferences_storage.dart';
 import 'storage/secure_storage.dart';
 import 'storage/storage.dart';
+import 'ui/v2/avafli_haptics.dart';
 import 'ui/v2/avafli_v2_effects.dart';
 import 'ui/v2/avafli_v2_experience.dart';
 import 'avafli_auto_open.dart';
@@ -162,7 +163,7 @@ class Avafli {
   /// Keep in sync with pubspec.yaml `version:`. Sent to the backend WITHOUT a
   /// leading `v`, matching the iOS/Android/web SDKs (the min-version parser
   /// strips a leading `v`, so the bare number is the canonical form).
-  static const String sdkVersion = '3.3.11';
+  static const String sdkVersion = '3.4.0';
 
   /// Real platform OS for the platform_os field (spec enum: iOS / Android /
   /// Web). Derived at runtime.
@@ -211,6 +212,9 @@ class Avafli {
       // Initialize logger
       Logger.instance.level = config.options.logging;
       Logger.instance.info('Avafli SDK configured for ${config.environment}');
+
+      // 3.4.0: one switch for every haptic the drawer plays.
+      AvafliHaptics.enabled = config.options.hapticsEnabled;
 
       // Keep request metadata in sync (used by claim requests).
       AvafliRequestDefaults.platformOS = platformOS;

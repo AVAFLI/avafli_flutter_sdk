@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/giveaway.dart';
+import 'avafli_haptics.dart';
 import 'avafli_v2_components.dart';
 import 'avafli_v2_legal.dart';
 import 'avafli_v2_strings.dart';
@@ -308,7 +309,7 @@ class AvafliV2SessionExpiredView extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             GestureDetector(
-              onTap: onClose,
+              onTap: AvafliHaptics.tapping(onClose),
               behavior: HitTestBehavior.opaque,
               child: Text(
                 'CLOSE',
@@ -907,7 +908,8 @@ class _AvafliV2CaptureViewState extends State<AvafliV2CaptureView> {
         ? AvafliV2Colors.gunmetal
         : Colors.white;
     return GestureDetector(
-      onTap: onTap,
+      // 3.4.0: a selection click as the box flips.
+      onTap: AvafliHaptics.tapping(onTap, AvafliHapticKind.select),
       behavior: HitTestBehavior.opaque,
       // Full-width, start-aligned rows (iOS/Android/web parity): a shrink-
       // wrapped centered row put the short age-gate line in the middle of the
@@ -1402,6 +1404,7 @@ class AvafliV2CodeEntryView extends StatefulWidget {
     this.resendAvailableAt,
     this.showsContactHelp = false,
     this.clearSignal = 0,
+    this.isResendingCode = false,
   });
 
   final Color accent;
@@ -1451,11 +1454,35 @@ class AvafliV2CodeEntryView extends StatefulWidget {
   /// Bump to clear the field and keep it focused (a wrong or replaced code).
   final int clearSignal;
 
+  /// 3.4.0: a resend is in flight — "Send a new code" is dimmed and
+  /// disabled until it lands (it is also locked while [isVerifying]).
+  final bool isResendingCode;
+
   @override
   State<AvafliV2CodeEntryView> createState() => _AvafliV2CodeEntryViewState();
 }
 
-class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
+/// 3.4.0: how long the "No code on the clipboard" note stays on the code
+/// screen after a paste found nothing.
+const Duration avafliV2CodeClipboardNoteHold = Duration(milliseconds: 2500);
+
+/// The 6-digit code in a clipboard string, or null when there is none.
+///
+/// Pass 1: the first run of exactly six digits that is not part of a longer
+/// number ("Your code is 123456." → 123456; a 10-digit phone number → null).
+/// Pass 2: digit groups split by spaces or dashes are joined first, so the
+/// "123 456" / "123-456" most mail clients copy lands as one code.
+String? avafliExtractVerificationCode(String? text) {
+  if (text == null || text.isEmpty) return null;
+  final six = RegExp(r'(?<!\d)\d{6}(?!\d)');
+  final direct = six.firstMatch(text);
+  if (direct != null) return direct.group(0);
+  final joined = text.replaceAll(RegExp(r'(?<=\d)[ \-]+(?=\d)'), '');
+  return six.firstMatch(joined)?.group(0);
+}
+
+class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView>
+    with WidgetsBindingObserver {
   final TextEditingController _code = TextEditingController();
   final FocusNode _codeFocus = FocusNode();
 
@@ -1463,12 +1490,32 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
   Duration _resendRemaining = Duration.zero;
   Timer? _resendTicker;
 
+  /// 3.4.0: whether the clipboard holds text, so "Paste code" is offered.
+  bool _clipboardHasText = false;
+
+  /// 3.4.0: the "No code on the clipboard" note is showing.
+  bool _clipboardNoteShowing = false;
+  Timer? _clipboardNoteTimer;
+
+
+  /// The last code auto-submitted from the field, so the sixth digit
+  /// submits once and a re-render does not submit it again.
+  String? _lastAutoSubmitted;
+
   static const Color _linkBlue = Color(0xFF7FB0FF);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startResendCountdown();
+    unawaited(_refreshClipboardOffer());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the mail app with the code copied → offer the paste.
+    if (state == AppLifecycleState.resumed) unawaited(_refreshClipboardOffer());
   }
 
   @override
@@ -1478,17 +1525,33 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
       _startResendCountdown();
     }
     if (widget.clearSignal != oldWidget.clearSignal) {
-      _code.clear();
-      _codeFocus.requestFocus();
+      _clearField();
+    }
+    // 3.4.0: a check that ended in an error — wrong, expired, too many
+    // tries — buzzes and clears the digits so the next attempt starts
+    // fresh; the error copy stays until the next check.
+    if (oldWidget.isVerifying &&
+        !widget.isVerifying &&
+        widget.errorText != null) {
+      AvafliHaptics.perform(AvafliHapticKind.error);
+      _clearField();
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _resendTicker?.cancel();
+    _clipboardNoteTimer?.cancel();
     _code.dispose();
     _codeFocus.dispose();
     super.dispose();
+  }
+
+  void _clearField() {
+    _code.clear();
+    _lastAutoSubmitted = null;
+    _codeFocus.requestFocus();
   }
 
   void _startResendCountdown() {
@@ -1529,8 +1592,96 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
     }());
   }
 
+  // ── Submitting ──────────────────────────────────────────────────────────
+
+  /// Hand a complete code to the controller, once per code.
+  void _submit(String digits) {
+    if (widget.isVerifying || digits.length != 6) return;
+    _lastAutoSubmitted = digits;
+    widget.onSubmit(digits);
+  }
+
+  void _onFieldChanged(String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 6) {
+      // Typing again after a complete code (or a clear) re-arms the
+      // auto-submit for the next complete one.
+      _lastAutoSubmitted = null;
+      return;
+    }
+    // Auto-submit on the sixth digit — once. A pasted "123 456" arrives
+    // here as 123456 (digits-only formatter runs before the length limit).
+    if (digits != _lastAutoSubmitted) _submit(digits);
+  }
+
+  void _onVerifyTap() {
+    final digits = _code.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 6) _submit(digits);
+  }
+
+  // ── Clipboard (3.4.0) ───────────────────────────────────────────────────
+
+  Future<void> _refreshClipboardOffer() async {
+    bool has;
+    try {
+      has = await Clipboard.hasStrings();
+    } catch (_) {
+      has = false; // No clipboard here (or no permission) — no offer.
+    }
+    if (mounted && has != _clipboardHasText) {
+      setState(() => _clipboardHasText = has);
+    }
+  }
+
+  /// "Paste code": read the clipboard (user-initiated, so no iOS prompt
+  /// beyond the system banner), pull the 6-digit code out of whatever is
+  /// there and submit it. Nothing usable → a short inline note.
+  Future<void> _pasteCode() async {
+    if (widget.isVerifying) return;
+    AvafliHaptics.perform(AvafliHapticKind.tap);
+    String? text;
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } catch (_) {
+      text = null;
+    }
+    if (!mounted) return;
+    final code = avafliExtractVerificationCode(text);
+    if (code == null) {
+      _showClipboardNote();
+      return;
+    }
+    _code.value = TextEditingValue(
+      text: code,
+      selection: TextSelection.collapsed(offset: code.length),
+    );
+    _codeFocus.requestFocus();
+    _submit(code);
+  }
+
+  void _showClipboardNote() {
+    _clipboardNoteTimer?.cancel();
+    setState(() => _clipboardNoteShowing = true);
+    _clipboardNoteTimer = Timer(avafliV2CodeClipboardNoteHold, () {
+      _clipboardNoteTimer = null;
+      if (mounted) setState(() => _clipboardNoteShowing = false);
+    });
+  }
+
+  // ── Build ───────────────────────────────────────────────────────────────
+
+  TextStyle get _linkStyle =>
+      AvafliV2Font.inter(13, weight: FontWeight.w700, color: _linkBlue)
+          .copyWith(
+              decoration: TextDecoration.underline, decorationColor: _linkBlue);
+
   @override
   Widget build(BuildContext context) {
+    final busy = widget.isVerifying;
+    // "Send a new code" is locked by the cooldown, while a code is being
+    // checked, and while a resend is already in flight.
+    final resendLocked =
+        _resendRemaining > Duration.zero || busy || widget.isResendingCode;
     // Natural dismissal (shared helper): tap-anywhere / drag-to-scroll close
     // the keyboard, so the code screen never traps it over VERIFY.
     return AvafliV2KeyboardDismiss(
@@ -1597,43 +1748,74 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: TextField(
-                          controller: _code,
-                          focusNode: _codeFocus,
-                          keyboardType: TextInputType.number,
-                          maxLength: 6,
-                          // Digits only, applied BEFORE the length limit, so
-                          // a pasted "123 456" lands as the full code.
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          autofillHints: const [AutofillHints.oneTimeCode],
-                          textAlign: TextAlign.center,
-                          style: AvafliV2Font.inter(22,
-                              weight: FontWeight.w700,
-                              color: AvafliV2Colors.gunmetal),
-                          decoration: InputDecoration(
-                            isCollapsed: true,
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            counterText: '',
-                            hintText: '••••••',
-                            hintStyle: AvafliV2Font.inter(22,
-                                color: AvafliV2Colors.gunmetal
-                                    .withValues(alpha: 0.4)),
+                        // 3.4.0: AutofillGroup + oneTimeCode + autofocus, so
+                        // the keyboard — and its "From Mail: 123456" offer —
+                        // is up the moment the screen is.
+                        child: AutofillGroup(
+                          child: TextField(
+                            controller: _code,
+                            focusNode: _codeFocus,
+                            autofocus: true,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            maxLength: 6,
+                            inputFormatters: [
+                              // Digits only, applied BEFORE the length limit,
+                              // so a pasted "123 456" lands as the full code.
+                              FilteringTextInputFormatter.digitsOnly,
+                              // 3.4.0: while a code is being checked the
+                              // field keeps focus and the keyboard but takes
+                              // no edits (readOnly would drop the keyboard).
+                              TextInputFormatter.withFunction(
+                                  (old, next) => busy ? old : next),
+                            ],
+                            autofillHints: const [AutofillHints.oneTimeCode],
+                            textAlign: TextAlign.center,
+                            style: AvafliV2Font.inter(22,
+                                weight: FontWeight.w700,
+                                color: AvafliV2Colors.gunmetal),
+                            decoration: InputDecoration(
+                              isCollapsed: true,
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              counterText: '',
+                              hintText: '••••••',
+                              hintStyle: AvafliV2Font.inter(22,
+                                  color: AvafliV2Colors.gunmetal
+                                      .withValues(alpha: 0.4)),
+                            ),
+                            onChanged: _onFieldChanged,
+                            onSubmitted: (_) => _onVerifyTap(),
                           ),
-                          onChanged: (v) {
-                            // Auto-submit on the sixth digit.
-                            final digits = v.replaceAll(RegExp(r'\D'), '');
-                            if (digits.length == 6 && !widget.isVerifying) {
-                              widget.onSubmit(digits);
-                            }
-                          },
                         ),
                       ),
                     ),
+                    // 3.4.0: the paste shortcut (clipboard has text) or,
+                    // for a moment after a paste found nothing, the note.
+                    if (_clipboardNoteShowing) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        AvafliV2Strings.codeClipboardEmpty,
+                        key: const ValueKey('code-clipboard-note'),
+                        textAlign: TextAlign.center,
+                        style: AvafliV2Font.inter(13,
+                            color: Colors.white.withValues(alpha: 0.65)),
+                      ),
+                    ] else if (_clipboardHasText) ...[
+                      const SizedBox(height: 10),
+                      Opacity(
+                        opacity: busy ? 0.45 : 1,
+                        child: GestureDetector(
+                          key: const ValueKey('code-paste'),
+                          onTap: busy ? null : () => unawaited(_pasteCode()),
+                          behavior: HitTestBehavior.opaque,
+                          child: Text(AvafliV2Strings.codePaste,
+                              style: _linkStyle),
+                        ),
+                      ),
+                    ],
                     if (widget.errorText != null) ...[
                       const SizedBox(height: 10),
                       Text(
@@ -1646,16 +1828,10 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
                         const SizedBox(height: 6),
                         GestureDetector(
                           key: const ValueKey('code-error-retry'),
-                          onTap: widget.onErrorRetry,
+                          onTap: AvafliHaptics.tapping(widget.onErrorRetry),
                           behavior: HitTestBehavior.opaque,
-                          child: Text(
-                            AvafliV2Strings.claimCodeRetry,
-                            style: AvafliV2Font.inter(13,
-                                    weight: FontWeight.w700, color: _linkBlue)
-                                .copyWith(
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: _linkBlue),
-                          ),
+                          child: Text(AvafliV2Strings.claimCodeRetry,
+                              style: _linkStyle),
                         ),
                       ],
                     ],
@@ -1678,23 +1854,22 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
                       ),
                     ],
                     const SizedBox(height: 16),
+                    // 3.4.0: while checking the pill dims, shows a spinner
+                    // beside "CHECKING…" and ignores taps.
                     AvafliV2PillButton(
                       accent: widget.accent,
                       title: 'VERIFY',
-                      isLoading: widget.isVerifying,
-                      enabled: !widget.isVerifying,
-                      onTap: () {
-                        final digits = _code.text.replaceAll(RegExp(r'\D'), '');
-                        if (digits.length == 6) widget.onSubmit(digits);
-                      },
+                      loadingTitle: AvafliV2Strings.codeChecking,
+                      isLoading: busy,
+                      enabled: !busy,
+                      onTap: _onVerifyTap,
                     ),
                     const SizedBox(height: 12),
                     GestureDetector(
                       key: const ValueKey('code-resend'),
-                      // Locked while the resend cooldown counts down.
-                      onTap: _resendRemaining > Duration.zero
+                      onTap: resendLocked
                           ? null
-                          : widget.onResend,
+                          : AvafliHaptics.tapping(widget.onResend),
                       // Two-tone: the question reads as copy, the underlined
                       // action reads as a control.
                       child: Text.rich(TextSpan(children: [
@@ -1716,11 +1891,17 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
                         else
                           TextSpan(
                             text: 'Send a new code',
+                            // Dimmed while a check or a resend is in flight.
                             style: AvafliV2Font.inter(14,
-                                    weight: FontWeight.w700, color: _linkBlue)
+                                    weight: FontWeight.w700,
+                                    color: resendLocked
+                                        ? _linkBlue.withValues(alpha: 0.45)
+                                        : _linkBlue)
                                 .copyWith(
                                     decoration: TextDecoration.underline,
-                                    decorationColor: _linkBlue),
+                                    decorationColor: resendLocked
+                                        ? _linkBlue.withValues(alpha: 0.45)
+                                        : _linkBlue),
                           ),
                       ])),
                     ),
@@ -1728,7 +1909,7 @@ class _AvafliV2CodeEntryViewState extends State<AvafliV2CodeEntryView> {
                       const SizedBox(height: 12),
                       GestureDetector(
                         key: const ValueKey('code-contact-help'),
-                        onTap: _openContactEmail,
+                        onTap: AvafliHaptics.tapping(_openContactEmail),
                         child: Text.rich(
                           TextSpan(children: [
                             TextSpan(

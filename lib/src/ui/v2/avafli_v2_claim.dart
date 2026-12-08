@@ -36,6 +36,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../network/places_autocomplete.dart';
+import 'avafli_haptics.dart';
 import 'avafli_v2_components.dart';
 import 'avafli_v2_effects.dart';
 import 'avafli_v2_strings.dart';
@@ -410,7 +411,7 @@ class _AvafliClaimHeader extends StatelessWidget {
               button: true,
               child: GestureDetector(
                 key: const ValueKey('claim-close'),
-                onTap: onClose,
+                onTap: AvafliHaptics.tapping(onClose),
                 behavior: HitTestBehavior.opaque,
                 child: Container(
                   width: 36,
@@ -1104,7 +1105,7 @@ class _AvafliV2ClaimStepsFlowState extends State<AvafliV2ClaimStepsFlow> {
                 button: true,
                 child: GestureDetector(
                   key: const ValueKey('claim-back'),
-                  onTap: () => _go(_step - 1),
+                  onTap: AvafliHaptics.tapping(() => _go(_step - 1)),
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     width: 36,
@@ -1125,7 +1126,7 @@ class _AvafliV2ClaimStepsFlowState extends State<AvafliV2ClaimStepsFlow> {
           Align(
             alignment: Alignment.centerRight,
             child: GestureDetector(
-              onTap: widget.onClose,
+              onTap: AvafliHaptics.tapping(widget.onClose),
               behavior: HitTestBehavior.opaque,
               child: Container(
                 width: 36,
@@ -1597,7 +1598,8 @@ class _AvafliV2ClaimStepsFlowState extends State<AvafliV2ClaimStepsFlow> {
               label: 'Take photo',
               button: true,
               child: GestureDetector(
-                onTap: () => _attachPhoto(preferCamera: true),
+                onTap: AvafliHaptics.tapping(
+                    () => _attachPhoto(preferCamera: true)),
                 behavior: HitTestBehavior.opaque,
                 child: Container(
                   width: 80,
@@ -1635,7 +1637,7 @@ class _AvafliV2ClaimStepsFlowState extends State<AvafliV2ClaimStepsFlow> {
       button: true,
       child: GestureDetector(
         key: key,
-        onTap: onTap,
+        onTap: AvafliHaptics.tapping(onTap),
         behavior: HitTestBehavior.opaque,
         child: Container(
           height: 47,
@@ -1781,7 +1783,7 @@ class _AvafliClaimConsentRow extends StatelessWidget {
     return Semantics(
       selected: isOn,
       child: GestureDetector(
-        onTap: onToggle,
+        onTap: AvafliHaptics.tapping(onToggle, AvafliHapticKind.select),
         behavior: HitTestBehavior.opaque,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2613,7 +2615,7 @@ class _AvafliV2ClaimShareViewState extends State<AvafliV2ClaimShareView> {
                     label: 'Share on ${kind.displayName}',
                     button: true,
                     child: GestureDetector(
-                      onTap: () => _shareTo(kind),
+                      onTap: AvafliHaptics.tapping(() => _shareTo(kind)),
                       behavior: HitTestBehavior.opaque,
                       child: SizedBox(
                         width: 48,

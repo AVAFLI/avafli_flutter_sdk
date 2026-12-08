@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.4.0 — 2026-12-08
+
+- Added: haptic feedback in the drawer. Buttons, links and icon buttons give a light tap, the consent checkboxes click, an accepted email or code and a sent prize claim pulse, a wrong code or a failed submit buzzes, and the day's entries landing on the dashboard plays a short two-beat pattern. Uses the platform's standard feedback (`HapticFeedback`) on iOS and Android; a no-op elsewhere. New `AvafliOptions.hapticsEnabled` (default `true`) turns it all off.
+- Added: a "Paste code" link under the code field on the check-your-email screen, shown when the clipboard holds text (checked when the screen opens and when the app comes back to the foreground). It reads the clipboard, takes the six-digit code out of whatever was copied — "Your code is 123 456" works — fills the field and checks it. When there is no code on the clipboard a short note says so.
+- Changed: the code field asks for the numeric keyboard with a Done key, takes digits only, sits in an `AutofillGroup` with the one-time-code hint and has focus as soon as the screen opens, so the keyboard's code suggestion is there without a tap. A code pasted straight into the field as "123 456" lands as 123456 and is checked at once. A code is checked once when the sixth digit arrives.
+- Changed: while a code is being checked the VERIFY button dims, shows a spinner beside "CHECKING…" and ignores taps; the field keeps focus and the keyboard but takes no edits; "Send a new code" is dimmed and disabled while a check or a resend is in flight. A wrong, expired or exhausted code clears the digits so the next attempt starts fresh — the error line stays.
+
 ## 3.3.11 — 2026-12-08
 
 - Changed: one drawer height rule for every screen. The drawer is as tall as its content, capped at 90% of the screen, on every screen now — the loading skeleton, the email form, the check-your-email code screen, the dashboard, How it works and the status screens (nothing to show / region / session expired, which sit on a 300pt floor so they read as a drawer, not a strip). 3.3.5 and 3.3.9 had moved the dashboard and How it works over one at a time; the email form and the code screen were still full-height drawers with a void under the button. The legal lines (Official Rules, Privacy Policy, Powered by) now sit a few points under the form on the email and code screens instead of being pinned to the bottom of a full-height sheet. The winner-claim flow keeps its fixed 90% drawer (its sliding pages and layered art need a definite height). Mirrors web SDK 3.3.11.
