@@ -343,10 +343,68 @@ String avafliV2Article(String description) {
   return 'AEIOU'.contains(first.toUpperCase()) ? 'an' : 'a';
 }
 
+/// The prize name as it should read on its own: the trimmed description with
+/// a leading "Win " (any case, followed by whitespace) removed, so a
+/// description typed as "Win a trip to Italy" never builds "Win Win …" or
+/// "You've won: Win …" (3.4.1).
+String avafliV2PrizeName(String description) {
+  final trimmed = description.trim();
+  final m = RegExp(r'^win\s+', caseSensitive: false).firstMatch(trimmed);
+  return m == null ? trimmed : trimmed.substring(m.end).trimLeft();
+}
+
 /// "Win a PlayStation 5" / "Win an iPhone" / "Win 5,000 Gems".
 String avafliV2WinText(String description) {
-  final a = avafliV2Article(description);
-  return a.isEmpty ? 'Win $description' : 'Win $a $description';
+  final name = avafliV2PrizeName(description);
+  final a = avafliV2Article(name);
+  return a.isEmpty ? 'Win $name' : 'Win $a $name';
+}
+
+/// The cash lockup headline: "$1,000.00 CASH PRIZE".
+String _avafliV2CashHeadline(int value) =>
+    '\$${avafliV2FormatInt(value)}.00 CASH PRIZE';
+
+/// The winner-splash headline under "You've won:" (3.4.1). Cash → the
+/// "$1,000.00 CASH PRIZE" lockup; otherwise the prize NAME with a capitalised
+/// article — "A Trip to Italy", "An iPhone 16", "A $500 Amazon Gift Card",
+/// "15,000 GEMS" (no article added for a count or when the name already
+/// carries one — that article is capitalised, the rest keeps its casing).
+/// Never the capture strip's "Win a …" form — "You've won: Win a trip" reads
+/// wrong.
+String avafliV2WonHeadline(String description, int value) {
+  if (avafliV2IsCashPrize(description)) return _avafliV2CashHeadline(value);
+  final name = avafliV2PrizeName(description);
+  final a = avafliV2Article(name);
+  if (a.isNotEmpty) return '${a[0].toUpperCase()}${a.substring(1)} $name';
+  // A count ("15,000 GEMS") is left alone; a name that already carries an
+  // article ("a trip to Italy") gets that article capitalised — it opens the
+  // headline — and keeps the rest of its own casing.
+  final words = name.split(RegExp(r'\s+'));
+  if (const {'a', 'an', 'the'}.contains(words.first.toLowerCase())) {
+    words[0] = '${words.first[0].toUpperCase()}${words.first.substring(1)}';
+    return words.join(' ');
+  }
+  return name;
+}
+
+/// The prize as it reads mid-sentence in "I just won {this} in {app}!"
+/// (3.4.1). Cash → "$1,000.00 in cash"; otherwise a lowercase article plus the
+/// prize name — "a $500 Amazon Gift Card", "an iPhone 16", "15,000 GEMS". A
+/// name that already starts with A/An/The gets that first word lowercased
+/// ("a Trip to Italy").
+String avafliV2WonShareText(String description, int value) {
+  if (avafliV2IsCashPrize(description)) {
+    return '\$${avafliV2FormatInt(value)}.00 in cash';
+  }
+  final name = avafliV2PrizeName(description);
+  final a = avafliV2Article(name);
+  if (a.isNotEmpty) return '$a $name';
+  final words = name.split(RegExp(r'\s+'));
+  if (const {'a', 'an', 'the'}.contains(words.first.toLowerCase())) {
+    words[0] = words.first.toLowerCase();
+    return words.join(' ');
+  }
+  return name;
 }
 
 /// The value subtitle is redundant when the prize name already states the
@@ -356,12 +414,13 @@ bool avafliV2ShowsValueLine(String description, int value) =>
     !description.contains('\$${avafliV2FormatInt(value)}') &&
     !description.contains('\$$value');
 
-/// The white-strip headline (Day-1 capture + winner splash):
+/// The white-strip headline on the Day-1 capture screen:
 /// cash → "$1,000.00 CASH PRIZE"; other → "Win a $500 Amazon Gift Card".
+/// The winner splash uses [avafliV2WonHeadline] (3.4.1).
 /// Mirrors iOS `AvafliV2PrizeText.stripHeadline`.
 String avafliV2StripHeadline(String description, int value) =>
     avafliV2IsCashPrize(description)
-        ? '\$${avafliV2FormatInt(value)}.00 CASH PRIZE'
+        ? _avafliV2CashHeadline(value)
         : avafliV2WinText(description);
 
 /// Sponsor-of-record line for a NETWORK giveaway ("Sponsored by Avafli LLC"),
@@ -688,7 +747,8 @@ class AvafliV2PrizeCard extends StatelessWidget {
           ),
         ),
         // Shared giveaway only — follows the lockup's right alignment.
-        AvafliV2SponsorDisclosure(sponsorDisclosure, textAlign: TextAlign.right),
+        AvafliV2SponsorDisclosure(sponsorDisclosure,
+            textAlign: TextAlign.right),
       ],
     );
   }

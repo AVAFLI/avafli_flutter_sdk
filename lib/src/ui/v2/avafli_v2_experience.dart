@@ -2328,7 +2328,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
           key: const ValueKey('winner-splash'),
           accent: _accent,
           logoUrl: _logoUrl,
-          prizeHeadline: avafliV2StripHeadline(
+          prizeHeadline: avafliV2WonHeadline(
             claim.prizeDescription,
             claim.prizeValue.toInt(),
           ),
@@ -2403,7 +2403,7 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
           key: const ValueKey('winner-share'),
           accent: _accent,
           logoUrl: _logoUrl,
-          prizeHeadline: avafliV2StripHeadline(
+          prizeHeadline: avafliV2WonShareText(
             claim.prizeDescription,
             claim.prizeValue.toInt(),
           ),

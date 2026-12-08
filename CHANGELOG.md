@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.1 — 2026-12-08
+
+- Fixed: the winner splash and the share line used the Day-1 capture strip's "Win a …" headline, so a winner saw "You've won: Win 15,000 GEMS" and shared "I just won Win 15,000 GEMS in …!". The splash now reads "You've won: 15,000 GEMS" / "You've won: A Trip to Italy" / "You've won: An iPhone 16" (cash keeps "$1,000.00 CASH PRIZE"), and the share line reads "I just won a $500 Amazon Gift Card in …!" / "I just won $1,000.00 in cash in …!". A prize description that itself starts with "Win " no longer doubles the word on the capture strip.
+
 ## 3.4.0 — 2026-12-08
 
 - Added: haptic feedback in the drawer. Buttons, links and icon buttons give a light tap, the consent checkboxes click, an accepted email or code and a sent prize claim pulse, a wrong code or a failed submit buzzes, and the day's entries landing on the dashboard plays a short two-beat pattern. Uses the platform's standard feedback (`HapticFeedback`) on iOS and Android; a no-op elsewhere. New `AvafliOptions.hapticsEnabled` (default `true`) turns it all off.

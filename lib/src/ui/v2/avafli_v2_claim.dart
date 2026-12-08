@@ -2350,7 +2350,8 @@ class AvafliV2ClaimShareView extends StatefulWidget {
   final Color accent;
   final String? logoUrl;
 
-  /// The prize-derived headline ("$1,000.00 CASH PRIZE") for the share line.
+  /// The prize as it reads in the share line — "$1,000.00 in cash",
+  /// "a $500 Amazon Gift Card", "15,000 GEMS" ([avafliV2WonShareText]).
   final String prizeHeadline;
 
   /// Publisher display name for "I just won {prize} in {appName}!". Null →
