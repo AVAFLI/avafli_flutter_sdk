@@ -1109,6 +1109,12 @@ class AvafliV2DashboardView extends StatelessWidget {
                       prizeDescription: giveaway?.prizeDescription ?? '',
                       visitMode: _visitMode,
                       sponsorDisclosure: giveaway?.sponsorDisclosure,
+                      // 3.3.9: art flagged as carrying its own prize text
+                      // drops the headline band — never when the sponsor-of-
+                      // record line has to show (it rides in that band).
+                      hideHeadline: (giveaway?.hidePrizeHeadline ?? false) &&
+                          (giveaway?.prizeImageUrl ?? '').isNotEmpty &&
+                          giveaway?.sponsorDisclosure == null,
                     ),
                   ),
                   const SizedBox(height: 15),
@@ -1181,9 +1187,15 @@ class AvafliV2HowItWorksView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 3.3.9: gunmetal like every other screen (panel is the near-black for
+    // inner cards), and content-sized like the dashboard — Flexible (not
+    // Expanded) + mainAxisSize.min, so the drawer is exactly header + strip +
+    // items + tagline + CTA + bottom spacing on a tall phone and scrolls
+    // under the 90% cap on a short one.
     return ColoredBox(
-      color: AvafliV2Colors.panel,
+      color: AvafliV2Colors.gunmetal,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 18),
           // The back ARROW replaces the "?" in the header.
@@ -1211,7 +1223,7 @@ class AvafliV2HowItWorksView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Expanded(
+          Flexible(
             child: SingleChildScrollView(
               child: Column(
                 children: [
@@ -1223,8 +1235,12 @@ class AvafliV2HowItWorksView extends StatelessWidget {
                         _item(
                           '1',
                           'ENTER ONCE',
-                          'Submit your email to receive $day1Entries entries '
-                              'instantly and start your streak.',
+                          visitMode
+                              ? 'Submit your email to receive $day1Entries '
+                                  'entries instantly. Every visit after that '
+                                  'earns you more.'
+                              : 'Submit your email to receive $day1Entries '
+                                  'entries instantly and start your streak.',
                         ),
                         const SizedBox(height: 14),
                         _item(
@@ -1241,7 +1257,9 @@ class AvafliV2HowItWorksView extends StatelessWidget {
                         const SizedBox(height: 14),
                         _item(
                           '3',
-                          'KEEP YOUR STREAK GROWING',
+                          visitMode
+                              ? 'KEEP COMING BACK'
+                              : 'KEEP YOUR STREAK GROWING',
                           visitMode
                               ? 'Earn more entries with every visit. The more '
                                   'you come back, the bigger your rewards!'
@@ -1272,7 +1290,9 @@ class AvafliV2HowItWorksView extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 28),
                     child: AvafliV2PillButton(
                       accent: accent,
-                      title: 'GOT IT - START MY STREAK',
+                      title: visitMode
+                          ? 'GOT IT - START EARNING'
+                          : 'GOT IT - START MY STREAK',
                       onTap: onDone,
                     ),
                   ),

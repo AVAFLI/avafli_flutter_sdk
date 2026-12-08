@@ -381,8 +381,14 @@ void main() {
     await tester.pump();
     expect(find.text('HOW IT WORKS'), findsOneWidget);
     expect(find.text('VISIT EVERY DAY'), findsOneWidget);
+    expect(find.text('KEEP YOUR STREAK GROWING'), findsOneWidget);
+    expect(
+        find.text('Submit your email to receive 10 entries instantly and '
+            'start your streak.'),
+        findsOneWidget);
     expect(find.text('Don’t miss a day - your streak resets if you do.'),
         findsOneWidget);
+    expect(find.text('GOT IT - START MY STREAK'), findsOneWidget);
 
     await tester.pumpWidget(_host(AvafliV2HowItWorksView(
       accent: accent,
@@ -394,8 +400,17 @@ void main() {
     )));
     await tester.pump();
     expect(find.text('KEEP VISITING'), findsOneWidget);
+    // 3.3.9: visit-mode copy for step 1, step 3 and the button.
+    expect(find.text('KEEP COMING BACK'), findsOneWidget);
+    expect(find.text('KEEP YOUR STREAK GROWING'), findsNothing);
+    expect(
+        find.text('Submit your email to receive 10 entries instantly. Every '
+            'visit after that earns you more.'),
+        findsOneWidget);
     expect(find.text('Every visit counts - your streak never resets.'),
         findsOneWidget);
+    expect(find.text('GOT IT - START EARNING'), findsOneWidget);
+    expect(find.text('GOT IT - START MY STREAK'), findsNothing);
   });
 
   // ── Delete-my-data opt-out flow (lives INSIDE the privacy webview     ──

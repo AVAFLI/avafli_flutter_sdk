@@ -429,6 +429,13 @@ class AvafliV2PrizeCard extends StatelessWidget {
   /// Null → nothing, layout unchanged (3.3.0).
   final String? sponsorDisclosure;
 
+  /// 3.3.9: with publisher art, drop the headline band — the card is the
+  /// stats strip plus the whole 3:1 art. The caller must leave this false
+  /// whenever a [sponsorDisclosure] has to show (the line rides in the
+  /// headline band). Ignored for the bundled default art, which always keeps
+  /// its overlay headline.
+  final bool hideHeadline;
+
   const AvafliV2PrizeCard({
     super.key,
     required this.accent,
@@ -439,6 +446,7 @@ class AvafliV2PrizeCard extends StatelessWidget {
     required this.prizeDescription,
     this.visitMode = false,
     this.sponsorDisclosure,
+    this.hideHeadline = false,
   });
 
   /// Cash prizes render Joe's right-aligned "WIN $1,000 / CASH PRIZE" lockup;
@@ -464,7 +472,7 @@ class AvafliV2PrizeCard extends StatelessWidget {
             children: [
               _statsStrip(),
               AspectRatio(aspectRatio: 3, child: _hero()),
-              _headline(),
+              if (!hideHeadline) _headline(),
             ],
           ),
         ),

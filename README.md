@@ -37,7 +37,7 @@ The SDK ships its own fonts, icons and images; nothing else to add to `pubspec.y
 
 ```yaml
 dependencies:
-  avafli_sdk: ^3.3.7
+  avafli_sdk: ^3.3.9
 ```
 
 ```bash
@@ -222,6 +222,8 @@ Everything below is built into the drawer. There is no host-app code for any of 
 
 **Shared giveaway.** If you opt your app into the shared giveaway (one prize pool across many Avafli apps, Avafli LLC as Sponsor of Record), the served `Giveaway` carries `scope: "network"` and a `sponsorDisclosure` ("Sponsored by Avafli LLC") that renders, small and muted, under the prize on the capture strip, the prize card and the winner splash. It is a legal disclosure and cannot be hidden. Exclusive giveaways show nothing extra.
 
+**Prize art that carries its own text.** If your prize image already says what the prize is, Avafli can flag it in the admin and the served `Giveaway` carries `hidePrizeHeadline: true`. The prize card then shows the stats strip and the whole image, without the "Win …" headline band under it. Nothing to configure in the app; the flag is never set for the shared giveaway, and the sponsor line is always kept.
+
 **Branding.** The drawer design is fixed. From the dashboard you set the **logo**, the **prize image** and the **primary colour** (CTAs, tiles, highlights); the age-gate sentence and marketing-consent line are also server copy. Changes apply on the next open without an app update.
 
 **Delete my data.** Users delete their Avafli data themselves from the Privacy Policy screen inside the experience ("Delete my data & stop participating"): the erasure is identity-wide, the drawer stays silent on that device for 24 hours, and after that they may join again as a brand-new participant. There is nothing for the host app to do, and no host-app call for it — only the person can erase their own data.
@@ -312,7 +314,7 @@ Everything below is exported by `package:avafli_sdk/avafli_sdk.dart`. Members do
 | `Avafli.isAvailable` | `bool` | `false` before `configure()` or while the publisher is suspended / key revoked. |
 | `Avafli.registerPushToken(token)` | `Future<void>` | Forward an FCM token. No-op before `configure()` or for an empty token; failures are logged. |
 | `Avafli.registerForPushNotifications()` | `Future<void>` | Source-compatibility shim: logs at debug level, nothing else. Throws `AvafliError.notConfigured` before `configure()`. |
-| `Avafli.sdkVersion` | `String` | `'3.3.7'` — sent to the backend and in the User-Agent. |
+| `Avafli.sdkVersion` | `String` | `'3.3.9'` — sent to the backend and in the User-Agent. |
 | `Avafli.platformOS` | `String` | `'iOS'`, `'Android'` or `'Web'` at runtime. |
 
 ### `AvafliConfiguration`
@@ -372,7 +374,7 @@ class MyAnalyticsAdapter implements AnalyticsAdapter {
 }
 ```
 
-Events the SDK emits as of 3.3.7:
+Events the SDK emits as of 3.3.9:
 
 | Event | When | Parameters |
 | --- | --- | --- |
@@ -392,7 +394,7 @@ Events the SDK emits as of 3.3.7:
 
 ### Models
 
-`Giveaway` (with `streakLadder`, `milestones`, `streakMode` / `isVisitMode`, `scope` / `sponsorDisclosure` / `isNetworkGiveaway`, `latestWinner`, `rulesUrl`, `prizeImageUrl`), `MilestoneConfig`, `GiveawayWinner`, `StreakConfig`, `GiveawayPeriod`, `AvafliSdkConfig` (`branding`, `experience`, `copy`, `ageGateEnabled`, `ageGateMinAge`, …), `StreakEngine` / `StreakState`, `DailyEntryGrant` and `AvafliBranding` are exported so you can inspect what the server sent; the drawer renders from them and they are not host-app configuration. `AvafliBranding.defaultBranding()` and its preset factories are the SDK's fallback palette; server branding overrides it at runtime.
+`Giveaway` (with `streakLadder`, `milestones`, `streakMode` / `isVisitMode`, `scope` / `sponsorDisclosure` / `isNetworkGiveaway`, `latestWinner`, `rulesUrl`, `prizeImageUrl`, `hidePrizeHeadline`), `MilestoneConfig`, `GiveawayWinner`, `StreakConfig`, `GiveawayPeriod`, `AvafliSdkConfig` (`branding`, `experience`, `copy`, `ageGateEnabled`, `ageGateMinAge`, …), `StreakEngine` / `StreakState`, `DailyEntryGrant` and `AvafliBranding` are exported so you can inspect what the server sent; the drawer renders from them and they are not host-app configuration. `AvafliBranding.defaultBranding()` and its preset factories are the SDK's fallback palette; server branding overrides it at runtime.
 
 ## Links
 

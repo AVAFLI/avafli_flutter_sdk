@@ -59,6 +59,13 @@ class Giveaway {
   /// absent → nothing renders and the layout is unchanged (3.3.0).
   final String? sponsorDisclosure;
 
+  /// 3.3.9: the admin has flagged [prizeImageUrl] as art that already carries
+  /// the prize text, so the prize card drops its headline band and shows the
+  /// stats strip plus the whole 3:1 art only. Only ever sent as `true`, and
+  /// only with a `prizeImageUrl` on an exclusive giveaway; the SDK still keeps
+  /// the headline whenever a [sponsorDisclosure] has to ride in it.
+  final bool hidePrizeHeadline;
+
   /// Whether this giveaway runs in visit mode (streak never resets).
   bool get isVisitMode => streakMode == 'visit';
 
@@ -83,6 +90,7 @@ class Giveaway {
     this.latestWinner,
     this.scope,
     this.sponsorDisclosure,
+    this.hidePrizeHeadline = false,
   });
 
   /// Creates from JSON data received from the backend.
@@ -113,6 +121,7 @@ class Giveaway {
           : null,
       scope: json['scope'] as String?,
       sponsorDisclosure: _nonEmpty(json['sponsorDisclosure'] as String?),
+      hidePrizeHeadline: json['hidePrizeHeadline'] == true,
     );
   }
 
@@ -142,6 +151,7 @@ class Giveaway {
       if (latestWinner != null) 'latestWinner': latestWinner!.toJson(),
       if (scope != null) 'scope': scope,
       if (sponsorDisclosure != null) 'sponsorDisclosure': sponsorDisclosure,
+      if (hidePrizeHeadline) 'hidePrizeHeadline': true,
     };
   }
 

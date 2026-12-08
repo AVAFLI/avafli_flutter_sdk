@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.9 — 2026-12-08
+
+- Added: `hidePrizeHeadline` on `Giveaway`. When a prize image already carries the prize text, Avafli flags it in the admin and the served giveaway carries `hidePrizeHeadline: true`; the dashboard prize card then shows the stats strip and the whole 3:1 image with no "Win …" headline band under it. No API change and nothing for the host app to do. The flag is only honoured with a `prizeImageUrl`, and the headline is always kept when a shared-giveaway sponsor line has to show in it. The bundled default art is unchanged. Mirrors web SDK 3.3.8.
+- Changed: the How it works screen sits on the same gunmetal as the dashboard (it was the near-black panel colour), and its drawer is sized to its content like the dashboard has been since 3.3.5 — header, strip, three steps, tagline and button — instead of always 90% of the screen; a short screen still gets the 90% cap and scrolls. In visit mode, step 1 now reads "…entries instantly. Every visit after that earns you more.", step 3 is titled "KEEP COMING BACK" and the button reads "GOT IT - START EARNING"; daily mode copy is unchanged. Mirrors web SDK 3.3.9.
+- 3.3.8 was skipped so the version number lines up with the web SDK.
+
 ## 3.3.7 — 2026-12-07
 
 - Changed: the attribution line under the legal links on the entry form now reads “Powered by © <year> AVAFLI, LLC” (the year is computed at runtime), matching the website footer. Was “Powered by © Avafli”. No API change.

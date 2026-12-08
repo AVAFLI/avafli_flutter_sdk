@@ -1744,11 +1744,14 @@ class _AvafliV2ExperienceState extends State<AvafliV2Experience> {
                     // footer — capped at 90% of the screen. A tall phone gets
                     // a shorter drawer with no void above GOT IT; a short one
                     // gets the cap, the body scrolls and GOT IT stays pinned.
-                    // Every other screen keeps the fixed 90% it is designed
-                    // around (bottom-anchored legal text, sliding claim pages).
+                    // 3.3.9: the HOW IT WORKS drawer is content-sized the
+                    // same way. Every other screen keeps the fixed 90% it is
+                    // designed around (bottom-anchored legal text, sliding
+                    // claim pages).
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: _phase == _V2Phase.streak
+                        minHeight: _phase == _V2Phase.streak ||
+                                _phase == _V2Phase.howItWorks
                             ? 0
                             : constraints.maxHeight * 0.90,
                         maxHeight: constraints.maxHeight * 0.90,
