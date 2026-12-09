@@ -186,7 +186,7 @@ void main() {
     expect(find.textContaining('Privacy Policy'), findsNothing);
     // No appName configured → the generic likeness wording.
     expect(
-      find.textContaining("I authorize this app's publisher"),
+      find.textContaining("I authorize the team behind this app"),
       findsOneWidget,
     );
 
@@ -376,7 +376,7 @@ void main() {
     for (final absent in [null, '', '   ']) {
       expect(
         AvafliV2ClaimStepsFlow.likenessConsentLabel(absent),
-        "(Optional) I authorize this app's publisher and its promotional "
+        "(Optional) I authorize the team behind this app and its promotional "
         'partners to use my name, city, profile photo, and likeness for '
         'winner announcements and promotional purposes.',
       );
@@ -407,7 +407,7 @@ void main() {
       find.textContaining('I authorize Skape and its promotional partners'),
       findsOneWidget,
     );
-    expect(find.textContaining("this app's publisher"), findsNothing);
+    expect(find.textContaining("the team behind this app"), findsNothing);
   });
 
   testWidgets('confirmation renders the OFFICIAL WINNER card', (tester) async {
