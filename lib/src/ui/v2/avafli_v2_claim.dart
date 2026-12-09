@@ -852,7 +852,7 @@ class AvafliV2ClaimStepsFlow extends StatefulWidget {
   static String likenessConsentLabel(String? appName) {
     final name = appName?.trim();
     if (name == null || name.isEmpty) {
-      return "(Optional) I authorize this app's publisher and its "
+      return "(Optional) I authorize the team behind this app and its "
           'promotional partners to use my name, city, profile photo, and '
           'likeness for winner announcements and promotional purposes.';
     }
