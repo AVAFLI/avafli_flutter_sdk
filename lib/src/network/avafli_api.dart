@@ -197,8 +197,15 @@ class GetActiveGiveawayRequest extends PostRequest<GetActiveGiveawayResponse> {
   @override
   String get endpoint => '/getActiveGiveaway';
 
+  // 3.4.3: the open call names its build so the backend's per-week "players
+  // who opened the SDK" tally can be split by platform + version, with the
+  // Flutter SDK on its own line ("Flutter iOS 3.4.3").
   @override
-  Map<String, dynamic> get body => {};
+  Map<String, dynamic> get body => {
+        'platformOS': AvafliRequestDefaults.platformOS,
+        'sdkVersion': AvafliRequestDefaults.sdkVersion,
+        'sdkPlatform': 'flutter',
+      };
 
   @override
   GetActiveGiveawayResponse parseResponse(http.Response response) {
@@ -319,6 +326,8 @@ class ClaimDailyEntriesRequest extends PostRequest<ClaimDailyEntriesResponse> {
         'timezone': timezone,
         'platformOS': platformOS,
         'sdkVersion': sdkVersion,
+        // 3.4.3: lets the claim record say it came from the Flutter SDK.
+        'sdkPlatform': 'flutter',
       };
 
   @override
@@ -334,7 +343,7 @@ class AvafliRequestDefaults {
   AvafliRequestDefaults._();
 
   static String platformOS = 'iOS';
-  static String sdkVersion = '3.4.2';
+  static String sdkVersion = '3.4.3';
 }
 
 /// Response from claiming daily entries (mirrors iOS

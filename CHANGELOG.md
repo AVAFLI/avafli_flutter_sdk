@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.3 — 2026-12-10
+
+- Changed: every open names its build. `getActiveGiveaway` now sends `platformOS`, `sdkVersion` and `sdkPlatform: flutter` (daily claims add `sdkPlatform` too). The Avafli dashboard's "SDK version adoption" chart counts players who opened the SDK each week, with the Flutter SDK on its own line ("Flutter iOS 3.4.3"); builds before this one are counted from their check-ins only. Nothing the player sees changes; no new data about the player.
+
 ## 3.4.2 — 2026-12-10
 
 - Added: drawer views are reported. The first time the giveaway drawer is on screen each day, the SDK tells the backend (`recordDrawerView`, fire-and-forget, nothing the player sees waits on it). This lets the Avafli and publisher dashboards separate players who opened the app with the SDK loaded, players who actually saw the drawer, and players who entered. Sent at most once per local day per device; the server also counts one view per player per day in the publisher's time zone. No new permissions, no new data about the player beyond the timestamp.
