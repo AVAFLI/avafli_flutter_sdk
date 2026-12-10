@@ -163,7 +163,7 @@ class Avafli {
   /// Keep in sync with pubspec.yaml `version:`. Sent to the backend WITHOUT a
   /// leading `v`, matching the iOS/Android/web SDKs (the min-version parser
   /// strips a leading `v`, so the bare number is the canonical form).
-  static const String sdkVersion = '3.4.1';
+  static const String sdkVersion = '3.4.2';
 
   /// Real platform OS for the platform_os field (spec enum: iOS / Android /
   /// Web). Derived at runtime.
@@ -181,6 +181,11 @@ class Avafli {
   // the 30-minute foreground throttle. Deliberately not the daily mark.
   static String get _lastClaimAutoPresentKey =>
       'winr_last_claim_auto_present_${_configuration?.bundleId ?? ''}';
+  // Local day ("yyyy-MM-dd") the drawer view was last reported (3.4.2). Saves
+  // a network call on later opens that day; the server dedupes by the
+  // publisher's day regardless.
+  static String get _lastDrawerSeenKey =>
+      'winr_last_drawer_seen_${_configuration?.bundleId ?? ''}';
 
   /// A pending prize claim re-opens on app-foreground at most this often.
   /// (Every cold start opens it.)
@@ -608,6 +613,32 @@ class Avafli {
     return true;
   }
 
+  /// Whether today's drawer view still has to be reported (nothing stored,
+  /// or the stored mark is another day). Pure, for tests.
+  static bool drawerViewReportDue(String? lastReportedDay, String today) =>
+      lastReportedDay != today;
+
+  /// The drawer is on screen: tell the server once per local day (3.4.2).
+  /// Nothing the player sees waits on it; a failure leaves the mark unset so
+  /// the next open tries again. Skipped before registration (no session).
+  static Future<void> _reportDrawerShown() async {
+    final client = _networkClient;
+    final storage = _secureStorage;
+    if (client == null || storage == null) return;
+    try {
+      final today = _dayString(DateTime.now());
+      final prefs = await SharedPreferences.getInstance();
+      if (!drawerViewReportDue(prefs.getString(_lastDrawerSeenKey), today)) {
+        return;
+      }
+      if (await storage.getAuthToken() == null) return;
+      await client.send(RecordDrawerViewRequest());
+      await prefs.setString(_lastDrawerSeenKey, today);
+    } catch (e) {
+      Logger.instance.debug('Drawer view not reported: $e');
+    }
+  }
+
   static String _dayString(DateTime date) {
     return '${date.year.toString().padLeft(4, '0')}-'
         '${date.month.toString().padLeft(2, '0')}-'
@@ -709,6 +740,7 @@ class Avafli {
       _lastAutoPresentKey,
       _lastClaimAutoPresentKey,
       _unregisteredImpressionsKey,
+      _lastDrawerSeenKey,
       '${StorageKeys.adoptionCodeSentAt}_$bundleId',
     ]) {
       await prefs.remove(key);
@@ -875,6 +907,9 @@ class Avafli {
     if (!context.mounted) return null;
 
     _isPresenting = true;
+    // The route below has no transition, so the drawer is on screen on the
+    // next frame: report the view (once per local day, fire and forget).
+    unawaited(_reportDrawerShown());
     try {
       // The V2 drawer renders its own chrome (host app dimmed behind, sheet
       // flush to the screen's bottom + sides, rounded TOP corners only), so

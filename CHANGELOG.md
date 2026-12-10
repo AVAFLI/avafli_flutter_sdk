@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.2 — 2026-12-10
+
+- Added: drawer views are reported. The first time the giveaway drawer is on screen each day, the SDK tells the backend (`recordDrawerView`, fire-and-forget, nothing the player sees waits on it). This lets the Avafli and publisher dashboards separate players who opened the app with the SDK loaded, players who actually saw the drawer, and players who entered. Sent at most once per local day per device; the server also counts one view per player per day in the publisher's time zone. No new permissions, no new data about the player beyond the timestamp.
+
 ## 3.4.1 — 2026-12-08
 
 - Fixed: the winner splash and the share line used the Day-1 capture strip's "Win a …" headline, so a winner saw "You've won: Win 15,000 GEMS" and shared "I just won Win 15,000 GEMS in …!". The splash now reads "You've won: 15,000 GEMS" / "You've won: A Trip to Italy" / "You've won: An iPhone 16" (cash keeps "$1,000.00 CASH PRIZE"), and the share line reads "I just won a $500 Amazon Gift Card in …!" / "I just won $1,000.00 in cash in …!". A prize description that itself starts with "Win " no longer doubles the word on the capture strip.

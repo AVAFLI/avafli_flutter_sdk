@@ -334,7 +334,7 @@ class AvafliRequestDefaults {
   AvafliRequestDefaults._();
 
   static String platformOS = 'iOS';
-  static String sdkVersion = '3.4.1';
+  static String sdkVersion = '3.4.2';
 }
 
 /// Response from claiming daily entries (mirrors iOS
@@ -1000,6 +1000,32 @@ class SubmitUserProfileRequest extends PostRequest<SuccessResponse> {
 }
 
 /// Register push token request.
+/// The giveaway drawer is on the player's screen (3.4.2). The server counts
+/// one view per player per publisher day; the SDK sends it at most once per
+/// local day. Response: `{recorded, day}`.
+class RecordDrawerViewRequest extends PostRequest<RecordDrawerViewResponse> {
+  @override
+  String get endpoint => '/recordDrawerView';
+
+  @override
+  Map<String, dynamic> get body => const {};
+
+  @override
+  RecordDrawerViewResponse parseResponse(http.Response response) {
+    final data = parseJsonResponse(response);
+    return RecordDrawerViewResponse(
+      recorded: data['recorded'] == true,
+      day: data['day'] as String?,
+    );
+  }
+}
+
+class RecordDrawerViewResponse {
+  final bool recorded;
+  final String? day;
+  const RecordDrawerViewResponse({required this.recorded, this.day});
+}
+
 class RegisterPushTokenRequest extends PostRequest<SuccessResponse> {
   final String pushToken;
   final String platform;
