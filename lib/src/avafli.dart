@@ -310,7 +310,17 @@ class Avafli {
       // trigger for the offline retry queue runs after that: a pending
       // same-day claim persisted before a kill retries now that the session
       // is (re)established.
+      //
+      // The profile (name, phone, the publisher's user id) goes AFTER
+      // registration, never alongside it: on a first-ever install there is no
+      // token until registration mints one, so a profile sent in parallel got
+      // a 401 with nothing to refresh and the player's name was silently lost
+      // (Dec 2026, a first-day Skape player). Returning users only ever saw
+      // the refresh-and-retry path, which hid the bug.
       unawaited(_registerDeviceIfNeeded().then((_) async {
+        // Fire-and-forget: it must only START after registration; the
+        // drawer must not wait on it.
+        unawaited(_submitUserProfileIfNeeded(config.user));
         await _autoPresentIfEligible(coldStart: true);
         _offlineCoordinator?.noteLaunch();
       }));
@@ -321,9 +331,6 @@ class Avafli {
         _lifecycleObserver = _AvafliLifecycleObserver();
         WidgetsBinding.instance.addObserver(_lifecycleObserver!);
       }
-
-      // Submit user profile in background
-      unawaited(_submitUserProfileIfNeeded(config.user));
 
       return true;
     } catch (e) {
