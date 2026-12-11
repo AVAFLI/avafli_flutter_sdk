@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.4 — 2026-12-11
+
+- Fixed: a new player's name is no longer lost on first launch. The user profile passed to `Avafli.configure` (first name, last name, phone, the app's own user id) is now sent after device registration has finished, not in parallel with it. On a brand-new install there is no session until registration completes, so the profile sent alongside it got a 401 with nothing to refresh and the player showed up with no name until their next launch. Nothing the player sees changes.
+
 ## 3.4.3 — 2026-12-10
 
 - Changed: every open names its build. `getActiveGiveaway` now sends `platformOS`, `sdkVersion` and `sdkPlatform: flutter` (daily claims add `sdkPlatform` too). The Avafli dashboard's "SDK version adoption" chart counts players who opened the SDK each week, with the Flutter SDK on its own line ("Flutter iOS 3.4.3"); builds before this one are counted from their check-ins only. Nothing the player sees changes; no new data about the player.
